@@ -164,14 +164,14 @@ internal fun MarkdownContent(
     // Use serif fonts for the main text of the assistant, and sans serif fonts for thinking and compact blocks to form an editing and typesetting hierarchy.
     val proseFont = if (compact) AppFonts.Sans else AppFonts.Serif
     val headingFont = if (compact) AppFonts.Interface else AppFonts.Serif
-    val body = (if (compact) typography.bodySmall else typography.bodyMedium).copy(fontFamily = proseFont)
-    val bodyLineHeight = if (compact) 18.sp else 20.sp
-    val codeSize = if (compact) 12.sp else 13.sp
+    val body = (if (compact) typography.bodySmall else typography.bodyMedium.copy(fontSize = 16.sp)).copy(fontFamily = proseFont)
+    val bodyLineHeight = if (compact) 18.sp else 25.sp
+    val codeSize = if (compact) 12.sp else 14.sp
     val mdTypography = markdownTypography(
         h1 = (if (compact) typography.titleMedium else typography.headlineSmall).copy(fontFamily = headingFont, fontWeight = FontWeight.Bold, color = color),
         h2 = (if (compact) typography.titleSmall else typography.titleLarge).copy(fontFamily = headingFont, fontWeight = FontWeight.Bold, color = color),
-        h3 = (if (compact) typography.bodyLarge else typography.titleMedium).copy(fontFamily = headingFont, fontWeight = FontWeight.SemiBold, color = color),
-        h4 = (if (compact) typography.bodyMedium else typography.titleSmall).copy(fontFamily = headingFont, fontWeight = FontWeight.SemiBold, color = color),
+        h3 = (if (compact) typography.bodyLarge else typography.titleMedium.copy(fontSize = 17.sp)).copy(fontFamily = headingFont, fontWeight = FontWeight.SemiBold, color = color),
+        h4 = (if (compact) typography.bodyMedium else typography.titleSmall.copy(fontSize = 16.sp)).copy(fontFamily = headingFont, fontWeight = FontWeight.SemiBold, color = color),
         h5 = (if (compact) typography.bodySmall else typography.bodyLarge).copy(fontFamily = AppFonts.Interface, fontWeight = FontWeight.Medium, color = color),
         h6 = (if (compact) typography.bodySmall else typography.bodyMedium).copy(fontFamily = AppFonts.Interface, fontWeight = FontWeight.Medium, color = color),
         paragraph = body.copy(color = color, lineHeight = bodyLineHeight),

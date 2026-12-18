@@ -2058,4 +2058,9 @@
     <string name="file_browser_page_title">Files</string>
     <string name="chat_show_more">Show more</string>
     <string name="chat_show_less">Show less</string>
+    <string name="app_mode_chat">Chat</string>
+    <string name="app_mode_code">Code</string>
+    <string name="app_mode_switch">Switch mode</string>
+    <string name="chat_steps_count">%1$d steps</string>
+    <string name="chat_steps_sheet_title">Summary</string>
 </resources>

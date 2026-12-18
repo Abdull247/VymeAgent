@@ -1,8 +1,8 @@
 # VymeAgent - chat screen UI source dump
 
 - Repository: VymeAgent (Android, Kotlin + Jetpack Compose)
-- Branch: main, commit: 683a5bc
-- Generated: 2026-12-18 20:31 UTC
+- Branch: main, commit: 53691d3
+- Generated: 2026-12-18 21:23 UTC
 - All paths are relative to the repository root.
 
 ## How to read this dump
@@ -22,16 +22,16 @@ Follow Conventional Commits: `<type>(<scope>): <subject>`.
 app/src/main/java/vyme/ai/agent/MainActivity.kt  (1356 lines)
 app/src/main/java/vyme/ai/agent/WorkbenchPane.kt  (98 lines)
 app/src/main/java/vyme/ai/agent/core/ui/splash/VymeSplashScreen.kt  (133 lines)
-app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/AIChatPanel.kt  (2069 lines)
-app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatHeaderComponents.kt  (316 lines)
+app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/AIChatPanel.kt  (2074 lines)
+app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatHeaderComponents.kt  (321 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatInputBar.kt  (1293 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatDrawer.kt  (1200 lines)
-app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/MessageBubbles.kt  (752 lines)
-app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatMessageStyle.kt  (317 lines)
+app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/MessageBubbles.kt  (880 lines)
+app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatMessageStyle.kt  (321 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/TodoDashboardBar.kt  (244 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ProviderDashboardBar.kt  (283 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatPlusMenu.kt  (239 lines)
-app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatToolsSheet.kt  (123 lines)
+app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatToolsSheet.kt  (missing)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatSessionPicker.kt  (136 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatModelSheet.kt  (210 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/AIAgentViewModel.kt  (2677 lines)
@@ -48,7 +48,7 @@ app/src/main/java/vyme/ai/agent/core/ui/AppSwitch.kt  (102 lines)
 app/src/main/java/vyme/ai/agent/core/ui/AdaptiveModalBottomSheet.kt  (133 lines)
 app/src/main/java/vyme/ai/agent/core/ui/SwipeToDeleteRow.kt  (202 lines)
 app/src/main/java/vyme/ai/agent/core/ui/ImeInset.kt  (101 lines)
-app/src/main/res/values/strings.xml  (2058 lines)
+app/src/main/res/values/strings.xml  (2060 lines)
 app/src/main/res/values/styles.xml  (25 lines)
 app/src/main/res/values-night/styles.xml  (12 lines)
 app/src/main/res/drawable/splash_background.xml  (6 lines)
@@ -1662,7 +1662,7 @@ fun VymeSplashScreen(
 
 
 
-===== FILE: app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/AIChatPanel.kt (2069 lines) =====
+===== FILE: app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/AIChatPanel.kt (2074 lines) =====
 
 package vyme.ai.agent.feature.agent.presentation.component
 
@@ -3051,10 +3051,14 @@ fun AIChatPanel(
         WindowInsets.statusBars.getTop(density).toDp()
     } + CHAT_HEADER_HEIGHT_DP.dp + 12.dp + (if (isRemote && connectionState != null) CHAT_HEADER_CONNECTION_ROW_DP.dp else 0.dp)
 
+    // Lets user bubbles slide their action row away when the list scrolls.
+    val listScrolling = remember(listState) { derivedStateOf { listState.isScrollInProgress } }
+
     CompositionLocalProvider(
         LocalMarkdownImageTransformer provides markdownImageTransformer,
         LocalImageViewer provides imageViewerState,
-        LocalAttachmentOpener provides attachmentOpener
+        LocalAttachmentOpener provides attachmentOpener,
+        LocalChatListScrolling provides listScrolling
     ) {
         Scaffold(
         containerColor = chatPageColor(),
@@ -3311,6 +3315,46 @@ fun AIChatPanel(
                 connectionState = connectionState?.takeIf { isRemote },
                 showMenuButton = showMenuButton,
                 toolsActive = showToolsSheet || terminalActive || gitActive || browserActive,
+                toolsMenu = {
+                    if (showToolsSheet) {
+                        ChatToolsMenu(
+                            isAndroidProject = currentWorkspace?.path?.let { ProjectKindDetector.isAndroidProject(it) } == true,
+                            onTerminal = {
+                                showToolsSheet = false
+                                onNavigateToTerminal()
+                            },
+                            onAppConfigurations = {
+                                showToolsSheet = false
+                                onAppConfigurations()
+                            },
+                            onBuildApk = {
+                                showToolsSheet = false
+                                onBuildApk()
+                            },
+                            onEditor = {
+                                showToolsSheet = false
+                                onNavigateToEditor()
+                            },
+                            onBrowser = {
+                                showToolsSheet = false
+                                onNavigateToBrowser()
+                            },
+                            onGit = {
+                                showToolsSheet = false
+                                onNavigateToGit()
+                            },
+                            onNetwork = {
+                                showToolsSheet = false
+                                onNavigateToNetwork()
+                            },
+                            onCredentials = {
+                                showToolsSheet = false
+                                onNavigateToCredentials()
+                            },
+                            onDismiss = { showToolsSheet = false }
+                        )
+                    }
+                },
                 glassBackdrop = glassLayer,
                 glassLuminance = { glassLuminance.luminance },
                 glassContentColor = glassLuminance.contentColor,
@@ -3582,45 +3626,6 @@ fun AIChatPanel(
         }
     }
 
-        if (showToolsSheet) {
-            ChatToolsSheet(
-                isAndroidProject = currentWorkspace?.path?.let { ProjectKindDetector.isAndroidProject(it) } == true,
-                onTerminal = {
-                    showToolsSheet = false
-                    onNavigateToTerminal()
-                },
-                onAppConfigurations = {
-                    showToolsSheet = false
-                    onAppConfigurations()
-                },
-                onBuildApk = {
-                    showToolsSheet = false
-                    onBuildApk()
-                },
-                onEditor = {
-                    showToolsSheet = false
-                    onNavigateToEditor()
-                },
-                onBrowser = {
-                    showToolsSheet = false
-                    onNavigateToBrowser()
-                },
-                onGit = {
-                    showToolsSheet = false
-                    onNavigateToGit()
-                },
-                onNetwork = {
-                    showToolsSheet = false
-                    onNavigateToNetwork()
-                },
-                onCredentials = {
-                    showToolsSheet = false
-                    onNavigateToCredentials()
-                },
-                onDismiss = { showToolsSheet = false }
-            )
-        }
-
         // Dialogs are separate windows and do not take up parent layout size; mounting them after the Scaffold lets them cover the whole screen — under the tablet two-pane layout they cover the whole screen rather than just the chat column, and they are not pushed under the global background watermark that MainActivity draws on top.
         ImageViewerHost(state = imageViewerState, load = chatImageLoad)
     }
@@ -3736,7 +3741,7 @@ private fun ScrollToBottomButton(
 
 
 
-===== FILE: app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatHeaderComponents.kt (316 lines) =====
+===== FILE: app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatHeaderComponents.kt (321 lines) =====
 
 package vyme.ai.agent.feature.agent.presentation.component
 
@@ -3841,6 +3846,8 @@ internal fun ChatHeader(
     connectionState: vyme.ai.agent.feature.agent.domain.container.ConnectionState? = null,
     showMenuButton: Boolean = true,
     toolsActive: Boolean = false,
+    /** Popup content hosted next to the tools button so it anchors under it. */
+    toolsMenu: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
     @Suppress("UNUSED_PARAMETER")
     glassBackdrop: com.styropyr0.prismal.sources.PrismalGlassLayer? = null,
@@ -3892,12 +3899,15 @@ internal fun ChatHeader(
                         tint = titleColor
                     )
                 }
-                IconButton(onClick = onOpenTools) {
-                    Icon(
-                        LightMore,
-                        contentDescription = stringResource(R.string.chat_open_tools),
-                        tint = if (toolsActive) MaterialTheme.colorScheme.primary else titleColor
-                    )
+                Box {
+                    IconButton(onClick = onOpenTools) {
+                        Icon(
+                            LightMore,
+                            contentDescription = stringResource(R.string.chat_open_tools),
+                            tint = if (toolsActive) MaterialTheme.colorScheme.primary else titleColor
+                        )
+                    }
+                    toolsMenu()
                 }
             }
             // Remote mode only: connection status + token stats.
@@ -6560,7 +6570,7 @@ private fun ProjectHeader(
 
 
 
-===== FILE: app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/MessageBubbles.kt (752 lines) =====
+===== FILE: app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/MessageBubbles.kt (880 lines) =====
 
 package vyme.ai.agent.feature.agent.presentation.component
 
@@ -6568,6 +6578,20 @@ import android.content.ClipData
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -6646,6 +6670,16 @@ import kotlin.math.roundToInt
 /** Tool card entry duration (ms) and floating point: move it down slightly and then fade it in place. Only the draw layer is used without affecting the layout. */
 private const val MESSAGE_ENTRY_ANIM_MS = 260
 private val MESSAGE_ENTRY_RISE = 10.dp
+
+/** Lines a user bubble shows before it collapses behind a fade + "Show more". */
+private const val USER_BUBBLE_COLLAPSED_LINES = 8
+private val USER_BUBBLE_FADE_HEIGHT = 40.dp
+
+/** Ignore list scrolling this long (ms) after the actions were revealed, so layout growth can't hide them. */
+private const val ACTIONS_SCROLL_GRACE_MS = 600L
+
+/** Scroll state of the chat list, provided by AIChatPanel. User bubbles use it to slide their action row away. */
+internal val LocalChatListScrolling = compositionLocalOf<State<Boolean>?> { null }
 
 /** The division result of a round of tasks: starting point of the round + all assistant messages in the round (n steps in 1 round) + the one at the end of the round. */
 private data class AgentTurn(
@@ -6835,6 +6869,22 @@ internal fun AgentMessageItem(
     val clipboard = LocalClipboard.current
     val copyScope = rememberCoroutineScope()
 
+    // User bubbles keep their action row hidden until tapped; it slides away again when the list scrolls.
+    var actionsRevealed by remember(message.id) { mutableStateOf(false) }
+    var bubbleExpanded by remember(message.id) { mutableStateOf(false) }
+    var bubbleOverflows by remember(message.id, message.content) { mutableStateOf(false) }
+    val revealedAt = remember(message.id) { longArrayOf(0L) }
+    val listScrolling = LocalChatListScrolling.current
+    if (isUser && listScrolling != null) {
+        LaunchedEffect(listScrolling) {
+            snapshotFlow { listScrolling.value }.collect { scrolling ->
+                if (scrolling && System.currentTimeMillis() - revealedAt[0] > ACTIONS_SCROLL_GRACE_MS) {
+                    actionsRevealed = false
+                }
+            }
+        }
+    }
+
     // Tool card entry: only the newly added messages during this browsing period are played (entryDelayMs is not empty),
     // History, page switching and return, item recycling and remounting are all displayed directly (who should enter is determined by MessageEntryScheduler).
     // Only alpha and translationY are changed when entering the market (effective in the draw stage), and the height of the card is in place from the frame of insertion:
@@ -6905,31 +6955,18 @@ internal fun AgentMessageItem(
                                 )
                             }
                         } else if (isUser) {
-                            // User message: Right-align light-colored pills + dark text (no longer invert the entire theme color).
-                            Surface(
-                                shape = ChatStyle.bubbleShape,
-                                color = chatUserBubbleColor(),
-                                modifier = Modifier.widthIn(max = maxUserBubbleWidth)
-                            ) {
-                                SelectionContainer {
-                                    CompositionLocalProvider(
-                                        LocalTextSelectionColors provides TextSelectionColors(
-                                            handleColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            backgroundColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.24f),
-                                        )
-                                    ) {
-                                        Text(
-                                            text = message.content,
-                                            color = chatUserBubbleTextColor(),
-                                            style = MaterialTheme.typography.bodyMedium.copy(
-                                                lineHeight = 20.sp,
-                                                fontFamily = AppFonts.Sans
-                                            ),
-                                            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm)
-                                        )
-                                    }
+                            UserMessageBubble(
+                                text = message.content,
+                                maxWidth = maxUserBubbleWidth,
+                                expanded = bubbleExpanded,
+                                onExpandedChange = { bubbleExpanded = it },
+                                overflowing = bubbleOverflows,
+                                onOverflow = { bubbleOverflows = true },
+                                onClick = {
+                                    revealedAt[0] = System.currentTimeMillis()
+                                    actionsRevealed = !actionsRevealed
                                 }
-                            }
+                            )
                         } else {
                             // Assistant text: No container, directly laid on the page background (document flow). Leave only one paragraph space between blocks.
                             // The entire message still looks like a continuous text.
@@ -6976,6 +7013,7 @@ internal fun AgentMessageItem(
                 if ((hasContent || hasAttachments) && message.role != MessageRole.TOOL && isChunkFooter &&
                     (actionsVisible || hasMeta)
                 ) {
+                    val metaRow: @Composable () -> Unit = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val iconTint = MaterialTheme.colorScheme.onSurfaceVariant
                         // Fill in the space after the content has been sorted, otherwise the first element in this line will be indented by one space out of thin air.
@@ -7061,6 +7099,20 @@ internal fun AgentMessageItem(
                             )
                         }
                     }
+                    }
+                    if (isUser) {
+                        AnimatedVisibility(
+                            visible = actionsRevealed,
+                            enter = expandVertically(tween(240, easing = FastOutSlowInEasing), expandFrom = Alignment.Top) +
+                                slideInVertically(tween(240, easing = FastOutSlowInEasing)) { -it / 2 } +
+                                fadeIn(tween(200)),
+                            exit = shrinkVertically(tween(200, easing = FastOutSlowInEasing), shrinkTowards = Alignment.Top) +
+                                slideOutVertically(tween(200, easing = FastOutSlowInEasing)) { -it / 2 } +
+                                fadeOut(tween(140))
+                        ) { metaRow() }
+                    } else {
+                        metaRow()
+                    }
                     // The icon will be restored after 1.5s after successful copying.
                     if (copied) {
                         LaunchedEffect(copied) {
@@ -7069,6 +7121,92 @@ internal fun AgentMessageItem(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * User message bubble: big rounded pill, tap ripple, and long messages collapse behind a
+ * bottom fade with a "Show more" label (same placement as the reference bubble).
+ */
+@Composable
+private fun UserMessageBubble(
+    text: String,
+    maxWidth: Dp,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    overflowing: Boolean,
+    onOverflow: () -> Unit,
+    onClick: () -> Unit
+) {
+    val bubbleColor = chatUserBubbleColor()
+    val textColor = chatUserBubbleTextColor()
+    Surface(
+        onClick = onClick,
+        shape = ChatStyle.userBubbleShape,
+        color = bubbleColor,
+        modifier = Modifier
+            .widthIn(max = maxWidth)
+            .animateContentSize(tween(220, easing = FastOutSlowInEasing))
+    ) {
+        Column {
+            Box {
+                SelectionContainer {
+                    CompositionLocalProvider(
+                        LocalTextSelectionColors provides TextSelectionColors(
+                            handleColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            backgroundColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.24f),
+                        )
+                    ) {
+                        Text(
+                            text = text,
+                            color = textColor,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                lineHeight = 20.sp,
+                                fontFamily = AppFonts.Sans
+                            ),
+                            maxLines = if (expanded) Int.MAX_VALUE else USER_BUBBLE_COLLAPSED_LINES,
+                            overflow = TextOverflow.Clip,
+                            onTextLayout = { if (it.hasVisualOverflow) onOverflow() },
+                            modifier = Modifier.padding(
+                                start = 16.dp,
+                                end = 16.dp,
+                                top = 12.dp,
+                                bottom = if (overflowing) 0.dp else 12.dp
+                            )
+                        )
+                    }
+                }
+                // Upward shadow: text dissolves into the bubble colour right above "Show more".
+                if (overflowing && !expanded) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(USER_BUBBLE_FADE_HEIGHT)
+                            .background(
+                                Brush.verticalGradient(
+                                    0f to bubbleColor.copy(alpha = 0f),
+                                    1f to bubbleColor
+                                )
+                            )
+                    )
+                }
+            }
+            if (overflowing) {
+                Text(
+                    text = stringResource(if (expanded) R.string.chat_show_less else R.string.chat_show_more),
+                    color = textColor.copy(alpha = 0.7f),
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = AppFonts.Sans,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { onExpandedChange(!expanded) }
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                )
             }
         }
     }
@@ -7317,7 +7455,7 @@ private fun CompactionFailureCard(message: AgentUIMessage) {
 
 
 
-===== FILE: app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatMessageStyle.kt (317 lines) =====
+===== FILE: app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatMessageStyle.kt (321 lines) =====
 
 package vyme.ai.agent.feature.agent.presentation.component
 
@@ -7391,6 +7529,9 @@ internal object ChatStyle {
     /** User Pill Rounded Corners. */
     val bubbleCorner = 14.dp
 
+    /** User message bubble corner (big, soft pill). */
+    val userBubbleCorner = 26.dp
+
     /** Code card/difference card with rounded corners. */
     val cardCorner = 10.dp
 
@@ -7402,6 +7543,7 @@ internal object ChatStyle {
     // CornerSize). It can be seen during fast fling that items are repeatedly reorganized, accumulating into thousands of allocations per second → heap sawtooth → GC pauses
     // Dropped frames. These rounded corners are compile-time constants. Shape itself is immutable and stateless, and can be shared globally safely.
     val bubbleShape = RoundedCornerShape(bubbleCorner)
+    val userBubbleShape = RoundedCornerShape(userBubbleCorner)
     val cardShape = RoundedCornerShape(cardCorner)
     val panelShape = RoundedCornerShape(panelCorner)
 
@@ -8419,133 +8561,7 @@ private fun MenuRow(
 }
 
 
-
-===== FILE: app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatToolsSheet.kt (123 lines) =====
-
-package vyme.ai.agent.feature.agent.presentation.component
-
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import vyme.ai.agent.R
-import vyme.ai.agent.core.theme.Spacing
-import vyme.ai.agent.core.ui.AdaptiveModalBottomSheet
-import vyme.ai.agent.feature.settings.presentation.component.SettingsDivider
-import vyme.ai.agent.feature.settings.presentation.component.SettingsGroup
-import vyme.ai.agent.feature.settings.presentation.component.SettingsRow
-import compose.icons.FeatherIcons
-import compose.icons.feathericons.Code
-import compose.icons.feathericons.GitBranch
-import compose.icons.feathericons.Globe
-import compose.icons.feathericons.Key
-import compose.icons.feathericons.Package
-import compose.icons.feathericons.Send
-import compose.icons.feathericons.Sliders
-import compose.icons.feathericons.Terminal
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun ChatToolsSheet(
-    isAndroidProject: Boolean,
-    onTerminal: () -> Unit,
-    onAppConfigurations: () -> Unit,
-    onBuildApk: () -> Unit,
-    onEditor: () -> Unit,
-    onBrowser: () -> Unit,
-    onGit: () -> Unit,
-    onNetwork: () -> Unit,
-    onCredentials: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    AdaptiveModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                // The group card stays edge-to-edge; only the title keeps a horizontal inset.
-                .padding(bottom = Spacing.xl)
-                .imePadding()
-        ) {
-            Text(
-                text = stringResource(R.string.chat_tools_title),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .padding(horizontal = Spacing.lg)
-                    .padding(bottom = Spacing.md)
-            )
-            SettingsGroup {
-                SettingsRow(
-                    icon = FeatherIcons.Terminal,
-                    title = stringResource(R.string.terminal_title),
-                    onClick = onTerminal
-                )
-                if (isAndroidProject) {
-                    SettingsDivider()
-                    SettingsRow(
-                        icon = FeatherIcons.Sliders,
-                        title = stringResource(R.string.chat_tools_app_config),
-                        subtitle = stringResource(R.string.chat_tools_app_config_desc),
-                        onClick = onAppConfigurations
-                    )
-                    SettingsDivider()
-                    SettingsRow(
-                        icon = FeatherIcons.Package,
-                        title = stringResource(R.string.chat_tools_build_apk),
-                        subtitle = stringResource(R.string.chat_tools_build_apk_desc),
-                        onClick = onBuildApk
-                    )
-                }
-                SettingsDivider()
-                SettingsRow(
-                    icon = FeatherIcons.Code,
-                    title = stringResource(R.string.chat_tools_editor),
-                    onClick = onEditor
-                )
-                SettingsDivider()
-                SettingsRow(
-                    icon = FeatherIcons.Globe,
-                    title = stringResource(R.string.browser_title),
-                    onClick = onBrowser
-                )
-                SettingsDivider()
-                SettingsRow(
-                    icon = FeatherIcons.GitBranch,
-                    title = stringResource(R.string.git_title),
-                    onClick = onGit
-                )
-                SettingsDivider()
-                SettingsRow(
-                    icon = FeatherIcons.Send,
-                    title = stringResource(R.string.network_request_title),
-                    onClick = onNetwork
-                )
-                SettingsDivider()
-                SettingsRow(
-                    icon = FeatherIcons.Key,
-                    title = stringResource(R.string.chat_tools_credentials),
-                    onClick = onCredentials
-                )
-            }
-        }
-    }
-}
-
+===== FILE (missing): app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatToolsSheet.kt =====
 
 
 ===== FILE: app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatSessionPicker.kt (136 lines) =====
@@ -13845,7 +13861,7 @@ fun rememberImeBottomInset(): Dp {
 }
 
 
-===== FILE: app/src/main/res/values/strings.xml (2058 lines) =====
+===== FILE: app/src/main/res/values/strings.xml (2060 lines) =====
 
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
@@ -15905,6 +15921,8 @@ fun rememberImeBottomInset(): Dp {
     <string name="common_coming_soon">Coming soon</string>
     <string name="chat_files_shortcut">Files</string>
     <string name="file_browser_page_title">Files</string>
+    <string name="chat_show_more">Show more</string>
+    <string name="chat_show_less">Show less</string>
 </resources>
 
 
@@ -15997,7 +16015,7 @@ Files that often matter for chat-screen edits: the rest of the chat components, 
 settings, workspace and project code. Ask for the full content of any path below.
 
 -- Named extras --
-app/src/main/res/values-en/strings.xml  (2053 lines)
+app/src/main/res/values-en/strings.xml  (2055 lines)
 app/src/main/AndroidManifest.xml  (88 lines)
 app/build.gradle.kts  (504 lines)
 settings.gradle.kts  (28 lines)
@@ -16027,6 +16045,7 @@ app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatAttachm
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatImageLoader.kt  (89 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatInputAttachments.kt  (451 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatLightIcons.kt  (52 lines)
+app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatToolsMenu.kt  (162 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/EditMessageDialog.kt  (70 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/FileBrowserDialog.kt  (200 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/FileBrowserTab.kt  (632 lines)

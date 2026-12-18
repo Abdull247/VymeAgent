@@ -1,5 +1,7 @@
 package vyme.ai.agent.feature.agent.presentation.component
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.Dp
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
@@ -152,7 +154,9 @@ internal fun ToolMessageBody(
     liveOutput: String? = null,
     expandedOverride: Boolean? = null,
     onExpandedChange: ((Boolean) -> Unit)? = null,
-    onToggle: (() -> Unit)? = null
+    onToggle: (() -> Unit)? = null,
+    /** Extra left indent for the row content (group members); the ripple itself always spans the full width. */
+    startInset: Dp = 0.dp
 ) {
     val streaming = liveOutput != null
     val running = message.isToolRunning(liveOutput)
@@ -210,11 +214,12 @@ internal fun ToolMessageBody(
                         onExpandedChange?.invoke(!effectiveExpanded)
                         onToggle?.invoke()
                     } else Modifier
-                ),
+                )
+                .padding(start = Spacing.lg + startInset, end = Spacing.lg),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ToolStatusIcon(running = running, isError = message.isError, toolName = message.toolName)
-            Spacer(Modifier.width(Spacing.sm))
+            Spacer(Modifier.width(Spacing.md))
             Row(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically
@@ -223,8 +228,8 @@ internal fun ToolMessageBody(
                     Text(
                         text = toolLabel,
                         color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Medium,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
+                        fontWeight = FontWeight.Normal,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -254,8 +259,8 @@ internal fun ToolMessageBody(
                     Text(
                         text = toolLabel,
                         color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Medium,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
+                        fontWeight = FontWeight.Normal,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -304,6 +309,8 @@ internal fun ToolMessageBody(
                 )
             }
         }
+        // Everything below the title row keeps the normal side margins (only the title row bleeds edge to edge).
+        Column(modifier = Modifier.padding(start = Spacing.lg + startInset, end = Spacing.lg)) {
         if (streaming) {
             // The expanded state is the same as the dropped card: first "instruction" (tool parameters), then "result" (real-time output tail);
             // Only the title row is retained in the collapsed state. "Still running" is expressed by the ripple scene copy at the end of the title line, which I won't repeat here.
@@ -390,6 +397,7 @@ internal fun ToolMessageBody(
                 attachments = message.attachments,
                 onClick = { opener.open(it) }
             )
+        }
         }
     }
 }
@@ -709,14 +717,14 @@ internal fun ToolCallGroupHeader(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = ChatStyle.toolRowMinHeight)
-            .clip(ChatStyle.panelShape)
             .clickable(
                 // Accessibility: Clicking this line will expand or collapse it, and you can pronounce it by reading the screen (the expanded state itself is expressed by the count text)
                 onClickLabel = stringResource(
                     if (expanded) R.string.common_collapse_action else R.string.common_expand
                 ),
                 onClick = onToggle
-            ),
+            )
+            .padding(horizontal = Spacing.lg),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -725,12 +733,13 @@ internal fun ToolCallGroupHeader(
             tint = Brand.IconGray,
             modifier = Modifier.size(ChatStyle.rowIconSize)
         )
-        Spacer(Modifier.width(Spacing.sm))
+        Spacer(Modifier.width(Spacing.md))
         // The weight is hung in the outer layer, and the ripples are drawn on the size of the text itself: the light strip only scans the words "N tool calls".
         // will not slowly crawl across the entire line of whitespace (see Modifier.rippleHighlight).
         Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             RippleText(
                 text = stringResource(R.string.chat_tool_calls_count, count),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
                 highlight = if (running) Color.White else null
             )
         }

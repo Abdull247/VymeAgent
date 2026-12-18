@@ -1,5 +1,6 @@
 package vyme.ai.agent.feature.agent.presentation.component
 
+import vyme.ai.agent.feature.agent.domain.model.AppMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.animation.togetherWith
 import android.content.ClipData
@@ -179,6 +180,8 @@ internal data class ChatRenderItem(
     val turnProcess: List<ChatRenderItem> = emptyList(),
     /** Whether to render the thinking block that comes with the message; the result block extracts the thinking as a process item and then passes false. */
     val reasoningVisible: Boolean = true,
+    /** Chat mode: a "step" row (thinking + tool calls between two visible assistant texts); tap opens the steps sheet. */
+    val stepEntries: List<StepEntry>? = null,
 )
 
 /** The tool calls the contentType of the grouping header item. */
@@ -297,6 +300,7 @@ internal fun buildChatItems(
     groupOverrides: Map<String, Boolean>,
     turnOverrides: Map<String, Boolean> = emptyMap(),
     activeTurnKey: String? = null,
+    chatMode: Boolean = false,
 ): List<ChatRenderItem> {
     val items = ArrayList<ChatRenderItem>(messages.size)
     val (leading, turns) = splitChatTurns(messages)
@@ -304,6 +308,11 @@ internal fun buildChatItems(
     leading.forEach { items += messageRenderItems(it) }
     for (turn in turns) {
         items += messageRenderItems(turn.userMessage)
+        if (chatMode) {
+            // Chat mode: no "Completed" header; text and Steps rows flow inline like the Claude app.
+            items += buildChatModeTurnItems(turn.messages)
+            continue
+        }
         val endAssistant = turn.messages.lastOrNull {
             it.role == MessageRole.ASSISTANT && !it.isPersistentInTurn()
         }
@@ -439,6 +448,63 @@ private fun buildTurnPersistentItems(
     return out
 }
 
+/**
+ * Chat mode: walk one turn in order. Visible assistant text stays an ordinary item; every run of tool calls
+ * (plus the thinking in between) collapses into one step row. Always-visible items break the run.
+ */
+private fun buildChatModeTurnItems(messages: List<AgentUIMessage>): List<ChatRenderItem> {
+    val out = ArrayList<ChatRenderItem>(messages.size)
+    val step = ArrayList<StepEntry>()
+    var firstMsg: AgentUIMessage? = null
+    fun flush() {
+        val anchor = firstMsg
+        if (step.isNotEmpty() && anchor != null) {
+            val entries = step.toList()
+            val firstId = when (val e = entries.first()) {
+                is StepEntry.Thought -> e.id
+                is StepEntry.Tool -> e.message.id
+            }
+            out += ChatRenderItem(
+                message = anchor,
+                key = "step:$firstId",
+                contentType = "tool-step",
+                stepEntries = entries,
+            )
+        }
+        step.clear()
+        firstMsg = null
+    }
+    for (m in messages) {
+        when {
+            m.isGroupableTool() -> {
+                if (firstMsg == null) firstMsg = m
+                step += StepEntry.Tool(m)
+            }
+            m.isPersistentInTurn() -> {
+                flush()
+                out += messageRenderItems(m)
+            }
+            m.role == MessageRole.ASSISTANT -> {
+                val reasoning = m.reasoning
+                if (!reasoning.isNullOrBlank()) {
+                    if (firstMsg == null) firstMsg = m
+                    step += StepEntry.Thought(m.id, reasoning)
+                }
+                if (m.content.hasVisibleContent() || m.attachments.isNotEmpty()) {
+                    flush()
+                    messageRenderItems(m).forEach { out += it.copy(reasoningVisible = false) }
+                }
+            }
+            else -> {
+                flush()
+                out += messageRenderItems(m)
+            }
+        }
+    }
+    flush()
+    return out
+}
+
 /** Assistant text that exceeds this length (characters) is split into multiple bounded chunks. */
 private const val CHUNK_SPLIT_THRESHOLD_CHARS = 2_000
 
@@ -568,6 +634,7 @@ fun AIChatPanel(
     val pendingScroll by viewModel.pendingScrollMessage.collectAsStateWithLifecycle()
 
     val currentSessionId by viewModel.currentSessionId.collectAsStateWithLifecycle()
+    val appMode by viewModel.appMode.collectAsStateWithLifecycle()
     // Tool card entry scheduling: Only the TOOL messages newly appended to the end during this browsing period are arranged, and they are staggered and faded in one by one.
     // When the session is changed, the scheduler is rebuilt, and the existing messages of the new session are not entered.
     val entryScheduler = remember(currentSessionId) { MessageEntryScheduler() }
@@ -685,6 +752,8 @@ fun AIChatPanel(
         else inputBarBottomReserveDp.toPx()).toInt()
     }
     val markdownCache = remember { MarkdownRenderCache() }
+    // Chat mode: which step row has its bottom sheet open (item key); cleared when the session changes.
+    var openStepKey by remember(currentSessionId) { mutableStateOf<String?>(null) }
     // Manual expansion state of tool call (group header/single tool row): placed in ViewModel, it will remain after page cutting, scrolling out of the viewport and recycling.
     // key = group key (`toolgroup:<The first message in the group id>`) or single message id.
     val toolExpansionOverrides = viewModel.toolExpansionOverrides
@@ -717,12 +786,13 @@ fun AIChatPanel(
                 ?.let { turnKeyOf(it.id) }
         }
     }
-    val chatItems = remember(messages, toolGroupOverrideSnapshot, turnOverrideSnapshot, activeTurnKey) {
+    val chatItems = remember(messages, toolGroupOverrideSnapshot, turnOverrideSnapshot, activeTurnKey, appMode) {
         buildChatItems(
             messages = messages,
             groupOverrides = toolGroupOverrideSnapshot,
             turnOverrides = turnOverrideSnapshot,
             activeTurnKey = activeTurnKey,
+            chatMode = appMode == AppMode.CHAT,
         )
     }
     // The total time spent on each round of tasks (sent by the user → the AI ​​​​finishes this round) and the total token are only hung under the assistant bubble at the end of the round.
@@ -1272,6 +1342,7 @@ fun AIChatPanel(
     fun RenderChatItem(item: ChatRenderItem) {
         val header = item.turnHeader
         val group = item.toolGroup
+        val steps = item.stepEntries
         when {
             header != null -> {
                 TurnCollapseHeader(
@@ -1293,15 +1364,27 @@ fun AIChatPanel(
                     }
                 }
             }
+            steps != null -> {
+                val stepRunning = steps.any {
+                    it is StepEntry.Tool && (it.message.id in runningToolIds || it.message.isToolRunning(null))
+                }
+                ToolStepRow(
+                    entries = steps,
+                    running = stepRunning,
+                    onClick = { openStepKey = item.key }
+                )
+            }
             item.contentType == REASONING_CONTENT_TYPE -> {
                 // The assistant’s thinking is extracted as a process item: the expanded state is handed over to the host for persistence, and the viewport drawn out/page cut and returned are still maintained.
-                ReasoningBubble(
-                    text = item.message.reasoning.orEmpty(),
-                    cache = markdownCache,
-                    durationMs = reasoningDurations[item.message.id],
-                    expandedOverride = reasoningOverrideSnapshot[item.message.id],
-                    onExpandedChange = { viewModel.setReasoningExpanded(item.message.id, it) }
-                )
+                Box(Modifier.padding(horizontal = Spacing.lg)) {
+                    ReasoningBubble(
+                        text = item.message.reasoning.orEmpty(),
+                        cache = markdownCache,
+                        durationMs = reasoningDurations[item.message.id],
+                        expandedOverride = reasoningOverrideSnapshot[item.message.id],
+                        onExpandedChange = { viewModel.setReasoningExpanded(item.message.id, it) }
+                    )
+                }
             }
             group != null -> {
                 ToolCallGroupHeader(
@@ -1394,6 +1477,17 @@ fun AIChatPanel(
         LocalAttachmentOpener provides attachmentOpener,
         LocalChatListScrolling provides listScrolling
     ) {
+        val stepSheetEntries = openStepKey?.let { key -> chatItems.firstOrNull { it.key == key }?.stepEntries }
+        if (stepSheetEntries != null) {
+            ChatStepsSheet(
+                entries = stepSheetEntries,
+                liveOutputOf = { id -> runningTool.firstOrNull { it.messageId == id }?.text },
+                markdownCache = markdownCache,
+                expandedOverrideOf = { id -> toolGroupOverrideSnapshot[id] },
+                onToolExpandedChange = { id, expanded -> viewModel.setToolExpanded(id, expanded) },
+                onDismiss = { openStepKey = null }
+            )
+        }
         Scaffold(
         containerColor = chatPageColor(),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -1454,9 +1548,11 @@ fun AIChatPanel(
                                     }
                                 }
                             },
+                        // No side padding on the list: tool rows must bleed edge to edge (full-width ripple),
+                        // every other item adds its own Spacing.lg margin.
                         contentPadding = PaddingValues(
-                            start = Spacing.lg,
-                            end = Spacing.lg,
+                            start = 0.dp,
+                            end = 0.dp,
                             // Put the first message under the floating title bar (and the to-do floating layer below the title bar) on the first screen;
                             // Content passes behind the glass after scrolling
                             top = topReserveDp + Spacing.md +
@@ -1565,7 +1661,7 @@ fun AIChatPanel(
                                 showThinking -> TailKind.THINKING
                                 else -> TailKind.NONE
                             }
-                            Column {
+                            Column(modifier = Modifier.padding(horizontal = Spacing.lg)) {
                                 if (showReasoning) {
                                     // Streaming real-time: closed by default, the folded line scrolls with the line being written; click to read the full text
                                     val reasoningLive = reasoningTiming != null && reasoningTiming?.second == null &&

@@ -1,5 +1,6 @@
 package vyme.ai.agent.feature.agent.presentation.component
 
+import vyme.ai.agent.feature.agent.domain.model.AppMode
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
@@ -170,6 +171,8 @@ fun ChatDrawerContent(
     onOpenEditor: () -> Unit,
     onOpenGit: () -> Unit,
     onNewChat: () -> Unit,
+    appMode: AppMode = AppMode.CHAT,
+    onAppModeChange: (AppMode) -> Unit = {},
     sessions: List<ChatSession>,
     currentSessionId: String?,
     agentStates: Map<String, AgentUIState>,
@@ -267,16 +270,24 @@ fun ChatDrawerContent(
         verticalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
         // Top Tab Switch
-        Text(
-            text = "Vyme",
-            style = MaterialTheme.typography.headlineMedium.copy(
-                fontFamily = AppFonts.Display,
-                letterSpacing = 1.sp
-            ),
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = Spacing.md, top = Spacing.md, bottom = Spacing.md)
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = Spacing.md, top = Spacing.md, bottom = Spacing.md),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Vyme",
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontFamily = AppFonts.Display,
+                    letterSpacing = 1.sp
+                ),
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.width(Spacing.md))
+            AppModeSwitcher(mode = appMode, onModeChange = onAppModeChange)
+        }
         Column {
             DrawerRow(FeatherIcons.Archive, stringResource(R.string.projects_title), onOpenProjects)
             DrawerRow(FeatherIcons.Grid, stringResource(R.string.drawer_connectors)) {}

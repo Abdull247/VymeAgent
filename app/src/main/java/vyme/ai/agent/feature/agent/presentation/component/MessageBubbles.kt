@@ -262,17 +262,17 @@ internal fun AgentMessageItem(
     }
 
     if (message.isContextSummary) {
-        CompactionSummaryCard(message, markdownCache)
+        Box(Modifier.padding(horizontal = Spacing.lg)) { CompactionSummaryCard(message, markdownCache) }
         return
     }
 
     if (message.isCompactionFailure) {
-        CompactionFailureCard(message)
+        Box(Modifier.padding(horizontal = Spacing.lg)) { CompactionFailureCard(message) }
         return
     }
 
     if (message.isBackgroundNotification) {
-        BackgroundNotificationBar(message)
+        Box(Modifier.padding(horizontal = Spacing.lg)) { BackgroundNotificationBar(message) }
         return
     }
 
@@ -337,7 +337,9 @@ internal fun AgentMessageItem(
             .fillMaxWidth()
             // Hierarchical indentation of group members (see contentPadding annotation): Added to the outermost layer, the separate thin line that comes with the card and
             // The "Command/Result" panel has been retracted, and the group header will not appear to be flush with the starting position of the member row.
-            .padding(contentPadding)
+            // Tool rows span the full width (edge-to-edge ripple) and pad their own content; everything else gets the side margin here.
+            .padding(if (message.role == MessageRole.TOOL) PaddingValues(0.dp) else contentPadding)
+            .padding(horizontal = if (message.role == MessageRole.TOOL) 0.dp else Spacing.lg)
             // LazyColumn is no longer unified spacedBy: the last block (or non-blocked message) comes with its own spacing from the next item.
             // The adjacent blocks are seamlessly connected with zero spacing, and the entire long reply is still a continuous segment in appearance.
             // The flat document flows down and there are no bubble borders between the main text, and the "rounds" are clearly defined in a compact arrangement.
@@ -377,7 +379,8 @@ internal fun AgentMessageItem(
                                     liveOutput = liveOutput,
                                     expandedOverride = toolExpandedOverride,
                                     onExpandedChange = onToolExpandedChange,
-                                    onToggle = onToolToggle
+                                    onToggle = onToolToggle,
+                                    startInset = contentPadding.calculateStartPadding(androidx.compose.ui.platform.LocalLayoutDirection.current)
                                 )
                             }
                         } else if (isUser) {
@@ -656,13 +659,13 @@ internal fun TurnCollapseHeader(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = ChatStyle.toolRowMinHeight)
-            .clip(ChatStyle.panelShape)
             .clickable(
                 onClickLabel = stringResource(
                     if (expanded) R.string.common_collapse_action else R.string.common_expand
                 ),
                 onClick = onToggle
-            ),
+            )
+            .padding(horizontal = Spacing.lg),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -672,8 +675,8 @@ internal fun TurnCollapseHeader(
                 stringResource(R.string.chat_turn_completed, durationMs?.let { formatTaskDuration(it) } ?: "")
             },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.labelMedium.copy(fontFamily = AppFonts.Interface),
-            fontWeight = FontWeight.Medium,
+            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = AppFonts.Interface, fontSize = 15.sp),
+            fontWeight = FontWeight.Normal,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

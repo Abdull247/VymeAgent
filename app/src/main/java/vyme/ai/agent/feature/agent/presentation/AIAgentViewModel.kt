@@ -1,5 +1,6 @@
 package vyme.ai.agent.feature.agent.presentation
 
+import vyme.ai.agent.feature.agent.domain.model.AppMode
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -339,10 +340,21 @@ class AIAgentViewModel @Inject constructor(
         _chatSearchQuery.value = ""
     }
 
-    val sessions: StateFlow<List<ChatSession>> = _currentWorkspace
-        .flatMapLatest { path ->
+    /** Sidebar mode (Chat / Code). Each mode has its own session history; the last choice survives restarts. */
+    private val appModePrefs = context.getSharedPreferences("app_mode_prefs", Context.MODE_PRIVATE)
+    private val _appMode = MutableStateFlow(AppMode.parse(appModePrefs.getString("app_mode", null), AppMode.CHAT))
+    val appMode: StateFlow<AppMode> = _appMode.asStateFlow()
+
+    fun setAppMode(mode: AppMode) {
+        if (_appMode.value == mode) return
+        appModePrefs.edit().putString("app_mode", mode.name).apply()
+        _appMode.value = mode
+    }
+
+    val sessions: StateFlow<List<ChatSession>> = kotlinx.coroutines.flow.combine(_currentWorkspace, _appMode) { p, m -> p to m }
+        .flatMapLatest { (path, mode) ->
             if (path.isBlank()) flowOf(emptyList())
-            else chatSessionDao.getRootSessionsByWorkspace(path)
+            else chatSessionDao.getRootSessionsByWorkspaceAndMode(path, mode.name)
                 .map { list -> list.map { it.toDomain() } }
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -1263,14 +1275,19 @@ class AIAgentViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            _currentWorkspace.collectLatest { path ->
+            var lastMode: AppMode? = null
+            kotlinx.coroutines.flow.combine(_currentWorkspace, _appMode) { p, m -> p to m }.collectLatest { (path, mode) ->
                 if (path.isBlank()) return@collectLatest
-                val recent = sessionUseCase.getMostRecentSessionOfWorkspace(path)
+                // Switching Chat <-> Code always reopens that mode's most recent session (never spawns a new one).
+                val modeSwitched = lastMode != null && lastMode != mode
+                lastMode = mode
+                val recent = sessionUseCase.getMostRecentSessionOfWorkspace(path, mode.name)
                 // Immediately determine and set the current session, ensuring that the first frame UI opens in seconds and a new session appears immediately in the sidebar, completely eliminating lag in circles.
                 // "Open recent conversation" If you have history, go directly to the most recent one (press updatedAt, it will not be affected by the pin);
                 // "New session" reuses empty sessions that have not yet sent messages (to avoid piling up an empty session every time it is started), and creates new ones in other cases.
                 val targetId = when {
                     recent == null -> createAndUpsertSession(path)
+                    modeSwitched -> recent.id
                     generalSettingsRepository.startupSessionMode() == StartupSessionMode.RECENT_SESSION -> recent.id
                     sessionUseCase.isSessionEmpty(recent.id) -> recent.id
                     else -> createAndUpsertSession(path)
@@ -1280,7 +1297,7 @@ class AIAgentViewModel @Inject constructor(
                 // Asynchronously recycles redundant empty sessions (retaining the current targetId) and executes them in the background without blocking the main thread and first frame rendering.
                 if (recent != null) {
                     launch(Dispatchers.IO) {
-                        sessionUseCase.recycleEmptySessions(path, keepId = targetId)
+                        sessionUseCase.recycleEmptySessions(path, keepId = targetId, appMode = mode.name)
                     }
                 }
             }
@@ -2453,7 +2470,7 @@ class AIAgentViewModel @Inject constructor(
             if (ws.isBlank()) {
                 _currentSessionId.value = null
             } else {
-                val remaining = sessionUseCase.getFirstSessionOfWorkspace(ws)
+                val remaining = sessionUseCase.getFirstSessionOfWorkspace(ws, _appMode.value.name)
                 if (remaining != null) {
                     _currentSessionId.value = remaining.id
                 } else {
@@ -2492,7 +2509,7 @@ class AIAgentViewModel @Inject constructor(
             if (ws.isBlank()) {
                 _currentSessionId.value = null
             } else {
-                val remaining = sessionUseCase.getFirstSessionOfWorkspace(ws)
+                val remaining = sessionUseCase.getFirstSessionOfWorkspace(ws, _appMode.value.name)
                 if (remaining != null) {
                     _currentSessionId.value = remaining.id
                 } else {
@@ -2605,7 +2622,7 @@ class AIAgentViewModel @Inject constructor(
         _currentSessionId.value?.let { return it }
         val ws = _currentWorkspace.value
         if (ws.isBlank()) return ""
-        val id = sessionUseCase.getFirstSessionOfWorkspace(ws)?.id ?: createAndUpsertSession(ws)
+        val id = sessionUseCase.getFirstSessionOfWorkspace(ws, _appMode.value.name)?.id ?: createAndUpsertSession(ws)
         _currentSessionId.value = id
         return id
     }
@@ -2630,6 +2647,7 @@ class AIAgentViewModel @Inject constructor(
             ReasoningEffort.MEDIUM.name
         }
         return sessionUseCase.newSessionEntity(
+            appMode = _appMode.value.name,
             workspacePath = workspacePath,
             providerId = providerId,
             model = model,

@@ -1,5 +1,6 @@
 package vyme.ai.agent.feature.agent.domain.session
 
+import vyme.ai.agent.feature.agent.domain.model.AppMode
 import vyme.ai.agent.core.util.FileLogger
 import vyme.ai.agent.feature.agent.data.local.dao.AgentMessageDao
 import vyme.ai.agent.feature.agent.data.local.dao.ChatSessionDao
@@ -52,7 +53,8 @@ class SessionUseCase @Inject constructor(
         workspacePath: String,
         providerId: String? = null,
         model: String? = null,
-        reasoningEffort: String = ReasoningEffort.MEDIUM.name
+        reasoningEffort: String = ReasoningEffort.MEDIUM.name,
+        appMode: String = AppMode.CODE.name
     ): ChatSessionEntity {
         val now = System.currentTimeMillis()
         return ChatSessionEntity(
@@ -63,7 +65,8 @@ class SessionUseCase @Inject constructor(
             updatedAt = now,
             providerId = providerId,
             model = model,
-            reasoningEffort = reasoningEffort
+            reasoningEffort = reasoningEffort,
+            appMode = appMode
         )
     }
 
@@ -96,19 +99,24 @@ class SessionUseCase @Inject constructor(
         return sessions.size
     }
 
-    suspend fun getFirstSessionOfWorkspace(workspacePath: String): ChatSessionEntity? {
-        return chatSessionDao.getRootSessionsByWorkspaceOnce(workspacePath).firstOrNull()
+    suspend fun getFirstSessionOfWorkspace(workspacePath: String, appMode: String? = null): ChatSessionEntity? {
+        val list = if (appMode == null) chatSessionDao.getRootSessionsByWorkspaceOnce(workspacePath)
+        else chatSessionDao.getRootSessionsByWorkspaceAndModeOnce(workspacePath, appMode)
+        return list.firstOrNull()
     }
 
     /** The most recently updated root session in the workspace (ignore pinned) for entering the latest session when starting. */
-    suspend fun getMostRecentSessionOfWorkspace(workspacePath: String): ChatSessionEntity? {
-        return chatSessionDao.getLatestRootSessionByWorkspace(workspacePath)
+    suspend fun getMostRecentSessionOfWorkspace(workspacePath: String, appMode: String? = null): ChatSessionEntity? {
+        return if (appMode == null) chatSessionDao.getLatestRootSessionByWorkspace(workspacePath)
+        else chatSessionDao.getLatestRootSessionByWorkspaceAndMode(workspacePath, appMode)
     }
 
     /** Recycle redundant empty sessions (no messages have ever been sent) in the workspace and retain [keepId]; ensure that the list has at most one empty session. */
-    suspend fun recycleEmptySessions(workspacePath: String, keepId: String? = null): Int {
+    suspend fun recycleEmptySessions(workspacePath: String, keepId: String? = null, appMode: String? = null): Int {
         var count = 0
-        chatSessionDao.getRootSessionsByWorkspaceOnce(workspacePath).forEach { session ->
+        val roots = if (appMode == null) chatSessionDao.getRootSessionsByWorkspaceOnce(workspacePath)
+        else chatSessionDao.getRootSessionsByWorkspaceAndModeOnce(workspacePath, appMode)
+        roots.forEach { session ->
             if (session.id != keepId && !agentMessageDao.hasMessages(session.id)) {
                 deleteSession(session.id)
                 count++
@@ -152,7 +160,8 @@ class SessionUseCase @Inject constructor(
             model = model ?: parent.model,
             reasoningEffort = reasoningEffort ?: parent.reasoningEffort,
             parentId = parentId,
-            subagentType = subagentType
+            subagentType = subagentType,
+            appMode = parent.appMode
         )
     }
 

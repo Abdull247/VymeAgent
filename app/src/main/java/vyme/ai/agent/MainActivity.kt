@@ -1,5 +1,6 @@
 package vyme.ai.agent
 
+import vyme.ai.agent.feature.agent.domain.model.AppMode
 import vyme.ai.agent.feature.agent.presentation.component.FileBrowserDialog
 import android.content.ClipData
 import android.net.Uri
@@ -458,6 +459,7 @@ fun AppNavigation(
     }
 
     val sessions by agentViewModel.sessions.collectAsStateWithLifecycle()
+    val appMode by agentViewModel.appMode.collectAsStateWithLifecycle()
     val currentSessionId by agentViewModel.currentSessionId.collectAsStateWithLifecycle()
     val agentStates by agentViewModel.agentStates.collectAsStateWithLifecycle()
     val awaitingPermissionSessionIds by agentViewModel.awaitingPermissionSessionIds.collectAsStateWithLifecycle()
@@ -705,6 +707,8 @@ fun AppNavigation(
             onOpenEditor = { closeDrawer(); openFile("", 0, false) },
             onOpenGit = { closeDrawer(); openWorkbench(WorkbenchPaneKind.GIT) },
             onNewChat = { agentViewModel.newSession(); closeDrawer() },
+            appMode = appMode,
+            onAppModeChange = { agentViewModel.setAppMode(it) },
             sessions = sessions,
             currentSessionId = currentSessionId,
             agentStates = agentStates,

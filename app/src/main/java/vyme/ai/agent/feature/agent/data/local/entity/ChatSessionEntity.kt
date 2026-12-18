@@ -1,5 +1,6 @@
 package vyme.ai.agent.feature.agent.data.local.entity
 
+import vyme.ai.agent.feature.agent.domain.model.AppMode
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -30,7 +31,9 @@ data class ChatSessionEntity(
     /** Child agent session: parent session id; null represents a normal root session. */
     val parentId: String? = null,
     /** Subagent session: The type of derived subagent (such as coder / researcher); null represents a normal root session. */
-    val subagentType: String? = null
+    val subagentType: String? = null,
+    /** Sidebar flavour (CHAT / CODE). Sessions that existed before the switcher are CODE. */
+    val appMode: String = AppMode.CODE.name
 ) {
     fun toDomain(): ChatSession = ChatSession(
         id = id,
@@ -48,7 +51,8 @@ data class ChatSessionEntity(
         lastInputTokens = lastInputTokens,
         isPinned = isPinned,
         parentId = parentId,
-        subagentType = subagentType
+        subagentType = subagentType,
+        appMode = AppMode.parse(appMode)
     )
 
     companion object {
@@ -68,7 +72,8 @@ data class ChatSessionEntity(
             lastInputTokens = session.lastInputTokens,
             isPinned = session.isPinned,
             parentId = session.parentId,
-            subagentType = session.subagentType
+            subagentType = session.subagentType,
+            appMode = session.appMode.name
         )
     }
 }

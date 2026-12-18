@@ -35,5 +35,7 @@ data class ChatSession(
     /** Child agent session: parent session id; null represents a normal root session. */
     val parentId: String? = null,
     /** Subagent session: The type of derived subagent (such as coder / researcher); null represents a normal root session. */
-    val subagentType: String? = null
+    val subagentType: String? = null,
+    /** Which sidebar mode (Chat / Code) this session belongs to. */
+    val appMode: AppMode = AppMode.CODE
 )

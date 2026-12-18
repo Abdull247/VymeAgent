@@ -28,6 +28,16 @@ interface ChatSessionDao {
     @Query("SELECT * FROM chat_sessions WHERE workspacePath = :workspacePath AND parentId IS NULL ORDER BY updatedAt DESC LIMIT 1")
     suspend fun getLatestRootSessionByWorkspace(workspacePath: String): ChatSessionEntity?
 
+    /** Chat / Code keep separate histories: root sessions of one sidebar mode only. */
+    @Query("SELECT * FROM chat_sessions WHERE workspacePath = :workspacePath AND appMode = :appMode AND parentId IS NULL ORDER BY isPinned DESC, updatedAt DESC")
+    fun getRootSessionsByWorkspaceAndMode(workspacePath: String, appMode: String): Flow<List<ChatSessionEntity>>
+
+    @Query("SELECT * FROM chat_sessions WHERE workspacePath = :workspacePath AND appMode = :appMode AND parentId IS NULL ORDER BY isPinned DESC, updatedAt DESC")
+    suspend fun getRootSessionsByWorkspaceAndModeOnce(workspacePath: String, appMode: String): List<ChatSessionEntity>
+
+    @Query("SELECT * FROM chat_sessions WHERE workspacePath = :workspacePath AND appMode = :appMode AND parentId IS NULL ORDER BY updatedAt DESC LIMIT 1")
+    suspend fun getLatestRootSessionByWorkspaceAndMode(workspacePath: String, appMode: String): ChatSessionEntity?
+
     /** All child sessions (subagents) of the specified parent session, in descending order of most recent update. */
     @Query("SELECT * FROM chat_sessions WHERE parentId = :parentId ORDER BY updatedAt DESC")
     fun getSubSessionsByParent(parentId: String): Flow<List<ChatSessionEntity>>
