@@ -36,7 +36,7 @@ class AgentDefinitionParserTest {
             """
             ---
             name: researcher
-            description: Readonly research
+            description: Read-only survey
             provider: DeepSeek
             model: deepseek-reasoner
             reasoningEffort: high

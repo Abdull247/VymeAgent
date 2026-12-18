@@ -47,7 +47,7 @@ class StreamTruncationTest {
         acc.markNetworkTruncated()
 
         val response = acc.toResponse()
-        assertEquals("A section that has been leaked", response.content)
+        assertEquals("A paragraph that has been streamed", response.content)
         // stopReason must hit TRUNCATION_STOP_REASONS, otherwise the Agent loop will not continue writing
         assertEquals(STREAM_TRUNCATED_STOP_REASON, response.stopReason)
         assertTrue(response.isTruncated)

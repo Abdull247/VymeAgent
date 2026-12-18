@@ -461,8 +461,8 @@ class OpenAIAdapterTest {
     fun streamChat_collectsTextAndFinal() = runTest {
         val api = api()
         every { api.streamChatCompletion(any(), any(), any(), any()) } returns sseCall(
-            "data: {\"choices\":[{\"delta\":{\"content\":\"you\"},\"finish_reason\":null}]}",
-            "data: {\"choices\":[{\"delta\":{\"content\":\"good\"},\"finish_reason\":null}]}",
+            "data: {\"choices\":[{\"delta\":{\"content\":\"Hel\"},\"finish_reason\":null}]}",
+            "data: {\"choices\":[{\"delta\":{\"content\":\"lo\"},\"finish_reason\":null}]}",
             "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}",
             "data: {\"usage\":{\"prompt_tokens\":12,\"completion_tokens\":6,\"prompt_tokens_details\":{\"cached_tokens\":4}}}",
             "data: [DONE]"
@@ -542,9 +542,9 @@ class OpenAIAdapterTest {
     fun streamChat_midStreamError_doesNotAbortWholeStream() = runTest {
         val api = api()
         every { api.streamChatCompletion(any(), any(), any(), any()) } returns sseCall(
-            "data: {\"choices\":[{\"delta\":{\"content\":\"previous\"},\"finish_reason\":null}]}",
+            "data: {\"choices\":[{\"delta\":{\"content\":\"Before \"},\"finish_reason\":null}]}",
             "data: {\"bogus\": true}", // No choices → Skip
-            "data: {\"choices\":[{\"delta\":{\"content\":\"after\"},\"finish_reason\":\"stop\"}]}",
+            "data: {\"choices\":[{\"delta\":{\"content\":\"and after\"},\"finish_reason\":\"stop\"}]}",
             "data: [DONE]"
         )
 

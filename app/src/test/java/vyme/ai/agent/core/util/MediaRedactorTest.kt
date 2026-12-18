@@ -17,8 +17,8 @@ class MediaRedactorTest {
         val input = "View image data:image/png;base64,${b64('A', 1000)} End"
         val out = MediaRedactor.redact(input)
         assertTrue(out.contains("[base64 omitted: 1000 chars]"))
-        assertTrue(out.startsWith("View picture data:"))
-        assertTrue(out.endsWith("Ending"))
+        assertTrue(out.startsWith("View image data:"))
+        assertTrue(out.endsWith("End"))
     }
 
     @Test

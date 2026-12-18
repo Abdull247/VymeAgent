@@ -54,11 +54,11 @@ class GeminiInteractionsStreamAccumulatorTest {
         val deltas = feed(
             acc,
             "{'event_type':'step.start','index':0,'step':{'type':'thought'}}",
-            "{'event_type':'step.delta','index':0,'delta':{'type':'thought_summary','content':{'type':'text','text':'Look at the file first'}}}",
+            "{'event_type':'step.delta','index':0,'delta':{'type':'thought_summary','content':{'type':'text','text':'Read the file first'}}}",
             "{'event_type':'step.delta','index':0,'delta':{'type':'thought_signature','signature':'sig-1'}}",
             "{'event_type':'step.stop','index':0}",
             "{'event_type':'step.start','index':1,'step':{'type':'model_output'}}",
-            "{'event_type':'step.delta','index':1,'delta':{'type':'text','text':'OK'}}",
+            "{'event_type':'step.delta','index':1,'delta':{'type':'text','text':'Good'}}",
             "{'event_type':'interaction.completed','interaction':{'status':'completed'}}"
         )
         assertEquals("Read the file first", (deltas[0] as InteractionsDelta.Reasoning).text)
@@ -199,7 +199,7 @@ class GeminiInteractionsStreamAccumulatorTest {
         feed(
             acc,
             "{'event_type':'interaction.completed','interaction':{'status':'failed'," +
-                "'errors':[{'code':'internal','message':'The backend has deserted'}]}} When"
+                "'errors':[{'code':'internal','message':'The backend is deserted'}]}}"
         )
         val response = acc.toResponse()
         assertTrue(response.isAborted)
@@ -221,7 +221,7 @@ class GeminiInteractionsStreamAccumulatorTest {
     fun non_stream_steps_parse_text_thought_and_function_call() {
         val steps = JsonParser.parseString(
             """
-            [{'type':'thought','signature':'sig-1','summary':[{'type':'text','text':'think about it'}]},
+            [{'type':'thought','signature':'sig-1','summary':[{'type':'text','text':'Think about it'}]},
              {'type':'model_output','content':[{'type':'text','text':'for you'}]},
              {'type':'function_call','id':'fc_1','name':'readFile','arguments':{'path':'a.kt'}}]
             """.trimIndent().replace('\'', '"')
@@ -245,7 +245,7 @@ class GeminiInteractionsStreamAccumulatorTest {
         feed(
             acc,
             "{'event_type':'interaction.completed','interaction':{'status':'completed','steps':" +
-                "[{'type':'model_output','content':[{'type':'text','text':'Text'}]}]}}"
+                "[{'type':'model_output','content':[{'type':'text','text':'Secret text'}]}]}}"
         )
         assertEquals("Secret text", acc.toResponse().content)
     }
@@ -266,7 +266,7 @@ class GeminiInteractionsStreamAccumulatorTest {
         val steps = JsonParser.parseString(
             """
             [{'type':'model_output','content':[
-              {'type':'text','text':'Finished painting'},
+              {'type':'text','text':'Finished'},
               {'type':'image','mime_type':'image/png','data':'AAAABB=='}]}]
             """.trimIndent().replace('\'', '"')
         ).asJsonArray
@@ -284,7 +284,7 @@ class GeminiInteractionsStreamAccumulatorTest {
         feed(
             acc,
             "{'event_type':'step.start','index':0,'step':{'type':'model_output','content':[" +
-                "{'type':'text','text':'Tulai'},{'type':'image','mime_type':'image/png','data':'QUJD'}]}}",
+                "{'type':'text','text':'Picture'},{'type':'image','mime_type':'image/png','data':'QUJD'}]}}",
             "{'event_type':'step.stop','index':0}",
             "{'event_type':'interaction.completed','interaction':{'status':'completed','steps':[]}}"
         )

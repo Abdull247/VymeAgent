@@ -134,7 +134,7 @@ class SkillDirectoryScannerLocateTest {
         val longDesc = "Draw".repeat(9_000)
         writeSkill(
             "deep-dir",
-            "---\ndescription: \"$longDesc\"\nname: deep-name\n---\nreal text"
+            "---\ndescription: \"$longDesc\"\nname: deep-name\n---\nReal text"
         )
 
         // Load by frontmatter name: Header cannot be matched → Fall back to full scan and still hit (equivalent to the old behavior)

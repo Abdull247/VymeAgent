@@ -49,7 +49,7 @@ class MarkdownPreprocessorTest {
 
     @Test
     fun `latex paren inline math becomes math image link`() {
-        val out = process("""Let /(S=a+b+c/). The algorithm only needs to enumerate smaller factors /(b/):""")
+        val out = process("""Let \(S=a+b+c\). The algorithm only needs to enumerate smaller factors \(b\):""")
         assertTrue(out.contains(MarkdownPreprocessor.MATH_INLINE_SCHEME))
         val matches = Regex("""!\[]\((vyme-math-inline://[^)]+)\)""").findAll(out).toList()
         assertEquals(2, matches.size)
@@ -63,7 +63,7 @@ class MarkdownPreprocessorTest {
 
     @Test
     fun `latex bracket block math becomes block math image link`() {
-        val out = process("""Formula: /[/sum_{i=1}^n i = /frac{n(n+1)}{2}/]End""")
+        val out = process("""Formula: \[\sum_{i=1}^n i = \frac{n(n+1)}{2}\]End""")
         assertTrue(out.contains(MarkdownPreprocessor.MATH_BLOCK_SCHEME))
         val link = Regex("""!\[]\((vyme-math-block://[^)]+)\)""").find(out)!!.groupValues[1]
         val (latex, block) = MarkdownPreprocessor.decodeMathLink(link)!!
@@ -73,14 +73,14 @@ class MarkdownPreprocessorTest {
 
     @Test
     fun `html tags are kept as literal text`() {
-        assertEquals("</u200Bb>Coarse</u200B/b>", process("<b>Coarse</b>"))
-        assertEquals("</u200Bi>Oblique</u200B/i>", process("<i>oblique</i>"))
-        assertEquals("</u200Bstrong>strong</u200B/strong>", process("<strong>strong</strong>"))
+        assertEquals("<\u200Bb>Coarse<\u200B/b>", process("<b>Coarse</b>"))
+        assertEquals("<\u200Bi>Oblique<\u200B/i>", process("<i>Oblique</i>"))
+        assertEquals("<\u200Bstrong>strong<\u200B/strong>", process("<strong>strong</strong>"))
     }
 
     @Test
     fun `br tag is kept as literal text`() {
-        assertEquals("First line</u200Bbr> Second line", process("First line <br> Second line"))
+        assertEquals("First line<\u200Bbr>Second line", process("First line<br>Second line"))
     }
 
     @Test
@@ -92,7 +92,7 @@ class MarkdownPreprocessorTest {
     @Test
     fun `inline tags are kept as literal text`() {
         assertEquals(
-            "</u200Bspan style=\"color:red\">Red text</u200B/span>",
+            "<\u200Bspan style=\"color:red\">Red text<\u200B/span>",
             process("""<span style="color:red">Red text</span>"""),
         )
     }
@@ -100,9 +100,9 @@ class MarkdownPreprocessorTest {
     @Test
     fun `block tags are kept as literal text`() {
         assertEquals("<\u200Bhr>", process("<hr>"))
-        assertEquals("</u200Bul></u200Bli>One</u200B/li></u200Bli>Two</u200B/li></u200B/ul>", process("<ul><li>One</li><li>Two</li></ul>"))
-        assertEquals("</u200Bblockquote>Quote content</u200B/blockquote>", process("<blockquote>Quoted content</blockquote>"))
-        assertEquals("</u200Bimg src=\"test.png\" alt=\"Test chart\">", process("""<img src="test.png" alt="Test chart">"""))
+        assertEquals("<\u200Bul><\u200Bli>One<\u200B/li><\u200Bli>Two<\u200B/li><\u200B/ul>", process("<ul><li>One</li><li>Two</li></ul>"))
+        assertEquals("<\u200Bblockquote>Quoted content<\u200B/blockquote>", process("<blockquote>Quoted content</blockquote>"))
+        assertEquals("<\u200Bimg src=\"test.png\" alt=\"Test chart\">", process("""<img src="test.png" alt="Test chart">"""))
         assertEquals("<\u200Ba href=\"https://x.com\">Click here<\u200B/a>", process("""<a href="https://x.com">Click here</a>"""))
     }
 

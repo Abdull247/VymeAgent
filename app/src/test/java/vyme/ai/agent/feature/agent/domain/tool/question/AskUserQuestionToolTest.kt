@@ -74,7 +74,7 @@ class AskUserQuestionToolTest {
         val result = deferredResult.await()
         assertTrue(result is ToolResult.Success)
         val text = (result as ToolResult.Success).data.jsonPrimitive.content
-        assertEquals("\"Please select the dependencies that need to be included? \" = Ktor, Coroutines, Other: Serialization", text)
+        assertEquals("\"Please select the dependencies that need to be included?\" = Ktor, Coroutines, Other: Serialization", text)
     }
 
     @Test
@@ -122,7 +122,7 @@ class AskUserQuestionToolTest {
         val result = deferredResult.await()
         assertTrue(result is ToolResult.Success)
         val text = (result as ToolResult.Success).data.jsonPrimitive.content
-        assertEquals("\"Choose a plan? \" = Plan A", text)
+        assertEquals("\"Choose a plan?\" = Plan A", text)
     }
 
     @Test
@@ -161,7 +161,7 @@ class AskUserQuestionToolTest {
                     SingleAnswer(
                         question = "Choose a plan?",
                         selected = emptyList(),
-                        customText = "Customized plan C"
+                        customText = "Custom plan C"
                     )
                 )
             )
@@ -170,7 +170,7 @@ class AskUserQuestionToolTest {
         val result = deferredResult.await()
         assertTrue(result is ToolResult.Success)
         val text = (result as ToolResult.Success).data.jsonPrimitive.content
-        assertEquals("\"Choose a plan? \" = Other: Custom plan C", text)
+        assertEquals("\"Choose a plan?\" = Other: Custom plan C", text)
     }
 
     @Test

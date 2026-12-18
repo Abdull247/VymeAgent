@@ -36,7 +36,7 @@ class InitCommandHandlerTest {
 
         handler.execute(context, "Test")
 
-        verify { context.initProject("focus: test") }
+        verify { context.initProject("focus: Test") }
     }
 
     @Test

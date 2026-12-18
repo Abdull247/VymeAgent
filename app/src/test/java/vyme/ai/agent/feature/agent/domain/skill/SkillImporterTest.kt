@@ -39,7 +39,7 @@ class SkillImporterTest {
         try {
             val report = SkillImporter.importMarkdown(
                 provider, root.absolutePath, emptySet(),
-                text = "---\nname: pdf-report\ndescription: Generate report\n---\nText steps",
+                text = "---\nname: pdf-report\ndescription: Generate Report\n---\nText steps",
                 fallbackName = "ignored"
             )
 

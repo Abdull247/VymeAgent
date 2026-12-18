@@ -22,7 +22,7 @@ class SkillDirectoryScannerTest {
             """
             ---
             name: my-skill
-            description: my skills
+            description: My skills
             ---
             Skill text
             """.trimIndent()

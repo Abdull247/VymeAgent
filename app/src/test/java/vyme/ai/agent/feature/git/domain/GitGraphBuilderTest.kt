@@ -21,7 +21,7 @@ class GitGraphBuilderTest {
     @Test
     fun parsesFullLine_allFieldsIncludingBody() {
         // body Take paragraph 7. Note that %b multi-line text will be split line by line (parsed line by line), here use a single line of text to verify that the fields are complete
-        val raw = "a1b2c3d4e5f6/u001fa1b2c3d/u001fAlice/u001f2 days ago/u001ffix: Question/u001fp1p2p3 q1q2q3/u001fFirst line of text"
+        val raw = "a1b2c3d4e5f6\u001fa1b2c3d\u001fAlice\u001f2 days ago\u001ffix: problem\u001fp1p2p3 q1q2q3\u001fFirst line of text"
         val commits = GitGraphBuilder.parseGraphCommits(raw)
         assertEquals(1, commits.size)
         assertEquals(
@@ -41,7 +41,7 @@ class GitGraphBuilderTest {
     @Test
     fun parsesLine_withoutBody_bodyEmpty() {
         // 6 segments (without %b), body defaults to an empty string
-        val raw = "a1b2c3d4e5f6/u001fa1b2c3d/u001fAlice/u001f2 days ago/u001ffix: Question/u001fr1r2r3"
+        val raw = "a1b2c3d4e5f6\u001fa1b2c3d\u001fAlice\u001f2 days ago\u001ffix: Question\u001fr1r2r3"
         val commits = GitGraphBuilder.parseGraphCommits(raw)
         assertEquals(1, commits.size)
         assertEquals("", commits[0].body)

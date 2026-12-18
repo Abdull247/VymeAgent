@@ -14,8 +14,8 @@ class StreamContinuityTest {
 
     @Test
     fun prefixGrowth_isContinuation() {
-        val (chars, head) = seen("Hello, let me take a look first")
-        assertTrue(isStreamContinuation("Hello, let me take a look at the project structure first", chars, head))
+        val (chars, head) = seen("Hello, let me take a look")
+        assertTrue(isStreamContinuation("Hello, let me take a look at the project structure", chars, head))
     }
 
     @Test

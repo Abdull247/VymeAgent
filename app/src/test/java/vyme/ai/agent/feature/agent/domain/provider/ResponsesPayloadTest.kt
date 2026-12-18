@@ -328,7 +328,7 @@ class ResponsesPayloadTest {
     @Test
     fun encrypted_reasoning_snapshot_is_sent_back_when_valid() {
         // OpenAI official/general Responses specification: When there is a snapshot containing valid encrypted_content, return a valid reasoning item
-        val snapshot = """{'type':'reasoning','encrypted_content':'gAAAAABtest','summary':[{'type':'summary_text','text':'Analysis Completed'}]}"""
+        val snapshot = """{'type':'reasoning','encrypted_content':'gAAAAABtest','summary':[{'type':'summary_text','text':'Analysis completed'}]}"""
         val items = buildResponsesInput(
             systemPrompt = "",
             systemRole = "system",

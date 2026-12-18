@@ -19,7 +19,7 @@ class SkillRelevanceMatcherTest {
 
     @Test
     fun matchesOnNameAndDescriptionTerms() {
-        val hint = SkillRelevanceMatcher.buildHint(rootSkills, "My phone has become bricked. Please help me save it. Root is required.")
+        val hint = SkillRelevanceMatcher.buildHint(rootSkills, "My phone is bricked, help me with commands for flashing and root.")
         assertNotNull(hint)
         assertTrue(hint!!.contains("root-toolkit"))
         assertFalse("unrelated skill should not appear", hint.contains("pdf-report"))
@@ -47,7 +47,7 @@ class SkillRelevanceMatcherTest {
     @Test
     fun capsAtThreeSkills() {
         val skills = (1..10).map { skill("skill-$it", "Universal brick-saving root process instructions") }
-        val hint = SkillRelevanceMatcher.buildHint(skills, "Save brick and root")
+        val hint = SkillRelevanceMatcher.buildHint(skills, "root process")
         assertNotNull(hint)
         val listed = hint!!.lines().filter { it.startsWith("- skill-") }
         assertEquals(3, listed.size)

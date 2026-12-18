@@ -38,7 +38,7 @@ class McpNamingTest {
     fun serverNameValidation_rejectsNonAscii() {
         assertTrue(McpServerConfig.isValidName("github"))
         assertTrue(McpServerConfig.isValidName("my-server_1"))
-        assertFalse(McpServerConfig.isValidName("Taobao"))
+        assertFalse(McpServerConfig.isValidName("\u6dd8\u5b9d"))
         assertFalse(McpServerConfig.isValidName("my server"))
         assertFalse(McpServerConfig.isValidName(""))
     }

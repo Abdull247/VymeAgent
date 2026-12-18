@@ -28,7 +28,7 @@ class AgentNotificationFormatterTest {
     private val subAgent = PendingNotification(
         kind = AgentNotificationKind.SUBAGENT,
         sourceId = "sub-1",
-        title = "Investigate cache implementation",
+        title = "Research cache implementation",
         outcome = NotificationOutcome.COMPLETED
     )
 
@@ -53,7 +53,7 @@ class AgentNotificationFormatterTest {
         sourceId = "session-1",
         title = "",
         outcome = NotificationOutcome.COMPLETED,
-        message = "Use <Scheme B> instead & pay attention to compatibility The bare angle brackets in"
+        message = "Use <Scheme B> instead & pay attention to compatibility"
     )
 
     @Test

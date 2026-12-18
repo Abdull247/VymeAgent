@@ -102,7 +102,7 @@ class ResponsesStreamAccumulatorTest {
     fun reasoning_deltas_are_separate_from_content() {
         val acc = ResponsesStreamAccumulator()
 
-        val delta = acc.accept(event("{'type':'response.reasoning_text.delta','delta':'Look at the file first'}"))
+        val delta = acc.accept(event("{'type':'response.reasoning_text.delta','delta':'Read the file first'}"))
         assertEquals("Read the file first", (delta as ResponsesDelta.Reasoning).text)
         acc.accept(event("{'type':'response.output_text.delta','delta':'Conclusion'}"))
         acc.accept(terminalEvent(ResponsesEvent.COMPLETED, "completed"))
@@ -343,7 +343,7 @@ class ResponsesStreamAccumulatorTest {
     fun reasoning_summary_delta_is_treated_as_reasoning() {
         val acc = ResponsesStreamAccumulator()
 
-        val delta = acc.accept(event("{'type':'response.reasoning_summary_text.delta','delta':'summary thinking'}"))
+        val delta = acc.accept(event("{'type':'response.reasoning_summary_text.delta','delta':'Summary Thoughts'}"))
 
         assertEquals("Summary Thoughts", (delta as ResponsesDelta.Reasoning).text)
         acc.accept(terminalEvent(ResponsesEvent.COMPLETED, "completed"))
@@ -375,7 +375,7 @@ class ResponsesStreamAccumulatorTest {
     @Test
     fun terminal_event_without_output_still_terminates() {
         val acc = ResponsesStreamAccumulator()
-        acc.accept(event("{'type':'response.output_text.delta','delta':'output'}"))
+        acc.accept(event("{'type':'response.output_text.delta','delta':'Exported'}"))
 
         // Some services do not have output (or give null) in the termination event, so the stream cannot be considered to have not ended.
         val terminal = JsonObject().apply {
@@ -396,8 +396,8 @@ class ResponsesStreamAccumulatorTest {
     fun refusal_delta_is_surfaced_as_content() {
         val acc = ResponsesStreamAccumulator()
         // Refuse to answer output_text: If you do not accept this event, the user can only see a blank reply.
-        acc.accept(event("{'type':'response.refusal.delta','delta':'Sorry, I can't'}"))
-        acc.accept(event("{'type':'response.refusal.delta','delta':'Help this request. '}"))
+        acc.accept(event("{'type':'response.refusal.delta','delta':'Sorry, I can\'t'}"))
+        acc.accept(event("{'type':'response.refusal.delta','delta':' help with this request.'}"))
         acc.accept(terminalEvent(ResponsesEvent.COMPLETED, "completed"))
 
         assertEquals("Sorry, I can't help with this request.", acc.toResponse().content)
@@ -437,8 +437,8 @@ class ResponsesStreamAccumulatorTest {
             })
         }
         acc.accept(itemEvent(ResponsesEvent.OUTPUT_ITEM_DONE, 0, reasoningItem))
-        acc.accept(event("{'type':'response.reasoning_summary_text.delta','delta':'Thinking summary'}"))
-        acc.accept(event("{'type':'response.output_text.delta','delta':'text'}"))
+        acc.accept(event("{'type':'response.reasoning_summary_text.delta','delta':'Summary of thoughts'}"))
+        acc.accept(event("{'type':'response.output_text.delta','delta':'Text'}"))
         acc.accept(terminalEvent(ResponsesEvent.COMPLETED, "completed"))
 
         val resp = acc.toResponse()

@@ -50,6 +50,6 @@ class FileMigrationTest {
             "CREATE TABLE IF NOT EXISTS sample (\n    id TEXT PRIMARY KEY,\n    created_at INTEGER\n)",
             statements[0]
         )
-        assertEquals("-- Comment \nALTER TABLE sample ADD COLUMN data TEXT", statements[1])
+        assertEquals("-- Comment\nALTER TABLE sample ADD COLUMN data TEXT", statements[1])
     }
 }

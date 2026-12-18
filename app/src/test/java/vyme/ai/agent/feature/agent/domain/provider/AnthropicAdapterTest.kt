@@ -110,9 +110,9 @@ class AnthropicAdapterTest {
         val api = FakeApi(
             response(
                 content = listOf(
-                    AnthropicContentBlock(type = "thinking", thinking = "Think first", signature = "sig-a"),
+                    AnthropicContentBlock(type = "thinking", thinking = "Think first ", signature = "sig-a"),
                     AnthropicContentBlock(type = "redacted_thinking", data = "opaque-blob"),
-                    AnthropicContentBlock(type = "thinking", thinking = "Think again", signature = "sig-b"),
+                    AnthropicContentBlock(type = "thinking", thinking = "and then think", signature = "sig-b"),
                     AnthropicContentBlock(type = "text", text = "Answer")
                 )
             )

@@ -70,7 +70,7 @@ class AILoggerRedactTest {
         val out = AILogger.redactToJson(mapOf("text" to "hello world, this is a normal text and should not be changed."))
 
         assertTrue(out.contains("hello world"))
-        assertTrue(out.contains("Normal text"))
+        assertTrue(out.contains("normal text"))
         assertFalse(out.contains("base64 omitted"))
     }
 

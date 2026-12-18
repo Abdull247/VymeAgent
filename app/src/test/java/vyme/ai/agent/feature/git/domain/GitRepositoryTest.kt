@@ -93,18 +93,18 @@ class GitRepositoryTest {
     @Test
     fun status_chinesePath_keptUnescaped() = runTest {
         // After core.quotepath=false, the Chinese path is output as it is and must not be escaped as \NNN
-        val repo = createRepo("M Chinese directory/file.txt\n?? Chinese untracked.txt\nA New/directory/test.txt")
+        val repo = createRepo(" M \u4e2d\u6587\u76ee\u5f55/\u6587\u4ef6.txt\n?? \u4e2d\u6587\u672a\u8ddf\u8e2a.txt\nA  \u65b0\u5efa/\u76ee\u5f55/\u6d4b\u8bd5.txt")
         val status = repo.status()
-        assertEquals(listOf(GitFileChange("Chinese directory/file.txt", "M", staged = false)), status.unstaged)
-        assertEquals(listOf("Chinese not tracked.txt"), status.untracked)
-        assertEquals(listOf(GitFileChange("New/Directory/Test.txt", "A", staged = true)), status.staged)
+        assertEquals(listOf(GitFileChange("\u4e2d\u6587\u76ee\u5f55/\u6587\u4ef6.txt", "M", staged = false)), status.unstaged)
+        assertEquals(listOf("\u4e2d\u6587\u672a\u8ddf\u8e2a.txt"), status.untracked)
+        assertEquals(listOf(GitFileChange("\u65b0\u5efa/\u76ee\u5f55/\u6d4b\u8bd5.txt", "A", staged = true)), status.staged)
     }
 
     @Test
     fun status_renamedPath_usesNewPath() = runTest {
-        val repo = createRepo("R old.txt -> new directory/new name.txt")
+        val repo = createRepo("R  old.txt -> new directory/new name.txt")
         val status = repo.status()
-        assertEquals(listOf(GitFileChange("New directory/new name.txt", "R", staged = true)), status.staged)
+        assertEquals(listOf(GitFileChange("new directory/new name.txt", "R", staged = true)), status.staged)
         assertTrue(status.unstaged.isEmpty())
     }
 
@@ -201,8 +201,8 @@ class GitRepositoryTest {
     @Test
     fun log_parsesFields() = runTest {
         val repo = createRepo(
-            "a1b2c3d4/u001fa1b2c3/u001fAlice/u001f2 days ago/u001ffix: Question \n" +
-                "e5f6a7b8/u001fe5f6a7/u001fBob/u001f3 days ago/u001ffeat: New Features"
+            "a1b2c3d4\u001fa1b2c3\u001fAlice\u001f2 days ago\u001ffix: problem\n" +
+                "e5f6a7b8\u001fe5f6a7\u001fBob\u001f3 days ago\u001ffeat: new features"
         )
         val commits = repo.log(limit = 50)
         assertEquals(
@@ -247,7 +247,7 @@ class GitRepositoryTest {
             "M\tapp/src/Main.kt\n" +
                 "A\tapp/src/New.kt\n" +
                 "D\tapp/src/Old.kt\n" +
-                "A\tChinese/file.txt"
+                "A\tChinese/File.txt"
         )
         val files = repo.commitFiles("a1b2c3d4")
         assertEquals(
@@ -286,7 +286,7 @@ class GitRepositoryTest {
                 "\n"
         )
         val files = repo.untrackedFilesIn("newDir")
-        assertEquals(listOf("newDir/1.txt", "newDir/2.txt", "Chinese/new file.txt"), files)
+        assertEquals(listOf("newDir/1.txt", "newDir/2.txt", "Chinese/New file.txt"), files)
     }
 
     @Test
@@ -308,7 +308,7 @@ class GitRepositoryTest {
     @Test
     fun graph_parsesCommitsAndFiltersRefs() = runTest {
         val repo = createRepo(
-            "aaaa1111/u001faaaa1111/u001fAlice/u001f2 days ago/u001ffix: Fix | Semicolon/u001fbbbb2222/u001fText single line \n" +
+            "aaaa1111\u001faaaa1111\u001fAlice\u001f2 days ago\u001ffix: fix | semicolon\u001fbbbb2222\u001fSingle line text\n" +
                 "bbbb2222\u001fbbbb2222\u001fBob\u001f3 days ago\u001ffeat: init\u001f"
         )
         val refs = mapOf(
@@ -399,7 +399,7 @@ class GitRepositoryTest {
 
         repo.commit("fix: table | semicolon; bracket(1)")
         // '|' is the shell pipe character, and the entire message must be passed in single quotes.
-        assertEquals("git -c core.quotepath=false commit -m 'fix: table | semicolon; brackets (1)'", slot.captured)
+        assertEquals("git -c core.quotepath=false commit -m 'fix: table | semicolon; bracket(1)'", slot.captured)
     }
 
     @Test

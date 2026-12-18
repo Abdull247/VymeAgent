@@ -14,7 +14,7 @@ class GitPathUnquoteTest {
     @Test
     fun plainPath_returnedAsIs() {
         assertEquals("src/Main.kt", unquoteGitPath("src/Main.kt"))
-        assertEquals("Chinese directory/file.txt", unquoteGitPath("Chinese directory/file.txt"))
+        assertEquals("\u4e2d\u6587\u76ee\u5f55/\u6587\u4ef6.txt", unquoteGitPath("\u4e2d\u6587\u76ee\u5f55/\u6587\u4ef6.txt"))
     }
 
     @Test
@@ -37,16 +37,16 @@ class GitPathUnquoteTest {
 
     @Test
     fun quotedPath_octalUtf8_decodedAsWholeSequence() {
-        assertEquals("Chinese", unquoteGitPath("\"\\344\\270\\255\\346\\226\\207\""))
+        assertEquals("\u4e2d\u6587", unquoteGitPath("\"\\344\\270\\255\\346\\226\\207\""))
         assertEquals(
-            "Chinese directory/file.txt",
+            "\u4e2d\u6587\u76ee\u5f55/\u6587\u4ef6.txt",
             unquoteGitPath("\"\\344\\270\\255\\346\\226\\207\\347\\233\\256\\345\\275\\225/\\346\\226\\207\\344\\273\\266.txt\"")
         )
     }
 
     @Test
     fun quotedPath_octalMixedWithAscii() {
-        assertEquals("Chinese.txt", unquoteGitPath("\"\\344\\270\\255 \\346\\226\\207.txt\""))
-        assertEquals("Chinese/u0001name.txt", unquoteGitPath("\"Chinese\\001 name.txt\""))
+        assertEquals("\u4e2d \u6587.txt", unquoteGitPath("\"\\344\\270\\255 \\346\\226\\207.txt\""))
+        assertEquals("\u4e2d\u6587\u0001\u540d.txt", unquoteGitPath("\"\u4e2d\u6587\\001\u540d.txt\""))
     }
 }

@@ -11,28 +11,28 @@ class ReasoningPreviewTest {
 
     @Test
     fun live_takesLastLine() {
-        val raw = "First look at the directory structure \n and then confirm the entry file \n Reading ChatMessageStyle.kt"
+        val raw = "First look at the directory structure\nand then confirm the entry file\nReading ChatMessageStyle.kt"
         assertEquals("Reading ChatMessageStyle.kt", reasoningPreviewLine(raw, live = true))
     }
 
     @Test
     fun live_ignoresTrailingNewline() {
         // The model has just changed to a new line and has not written a word yet: the previous line is still displayed instead of empty
-        assertEquals("Second line", reasoningPreviewLine("First row\n Second row\n", live = true))
+        assertEquals("Second line", reasoningPreviewLine("First line\nSecond line\n", live = true))
     }
 
     @Test
     fun finished_takesFirstNonBlankLine() {
-        val raw = "\n## Analysis \n There is a lot more content behind"
+        val raw = "\n## Analysis\nThere is a lot more content behind"
         assertEquals("Analysis", reasoningPreviewLine(raw, live = false))
     }
 
     @Test
     fun stripsLeadingMarkdownMarkers() {
         assertEquals("Title", reasoningPreviewLine("# Title", live = false))
-        assertEquals("Key points", reasoningPreviewLine("- **Key Points**", live = false))
+        assertEquals("Key points", reasoningPreviewLine("- **Key points**", live = false))
         assertEquals("Quote", reasoningPreviewLine("> Quote", live = false))
-        assertEquals("Code", reasoningPreviewLine("`code`", live = false))
+        assertEquals("Code", reasoningPreviewLine("`Code`", live = false))
     }
 
     @Test
