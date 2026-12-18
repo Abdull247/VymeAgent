@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Flat colour only: the Compose splash draws the logo, so the window never shows a
+     second, differently sized copy of it during a cold start. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/splash_background_color" />
-    <item
-        android:width="96dp"
-        android:height="96dp"
-        android:gravity="center"
-        android:drawable="@mipmap/ic_launcher" />
 </layer-list>

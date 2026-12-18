@@ -240,27 +240,9 @@ class MainActivity : ComponentActivity() {
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
         }
         setContent {
-            // ──Delay first frame loading──
-            // During cold start, JIT needs to compile giant Composables such as AIChatPanel (line 1916), ChatInputBar, etc.
-            // Compile allocation ~39MB → Trigger GC storm → The main thread is blocked for 150-950ms (actual measurement is 11 frames with full lag).
-            // First render a lightweight Surface of the same color as the splash screen (zero JIT overhead), and let JIT cut to heavy content after the background thread compiles the hot path.
-            var contentReady by remember { androidx.compose.runtime.mutableStateOf(false) }
-            LaunchedEffect(Unit) {
-                // Wait for the first frame to be rendered (splash is visible), and then give JIT ~200ms to compile the hot path Composable in the background thread.
-                // Measured cold start JIT compilation of AIChatPanel+ChatInputBar allocates ~39MB and takes ~500ms;
-                // 200ms is enough for JIT to compile most hot methods, and the main thread GC storm will no longer be triggered when switching to heavy content.
-                androidx.compose.runtime.withFrameNanos { }
-                kotlinx.coroutines.delay(200)
-                contentReady = true
-            }
-
-            if (!contentReady) {
-                // Lightweight first frame: The same color as the windowBackground of Theme.Vyme.Splash, with seamless visual connection.
-                androidx.compose.material3.Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = androidx.compose.ui.graphics.Color(0xFFF9FAFA)
-                ) {}
-            } else {
+            // Theme is collected before the content gate so the splash screen already uses the
+            // selected theme. No light placeholder is drawn at all: the window background and the
+            // splash share one colour, so a cold start never flashes white.
             val themeMode by themeSettings.themeModeFlow.collectAsStateWithLifecycle(initialValue = AppThemeMode.AUTO)
             val themePresetId by themeSettings.themePresetIdFlow.collectAsStateWithLifecycle(initialValue = null)
             val dynamicColor by themeSettings.dynamicColorFlow.collectAsStateWithLifecycle(initialValue = false)
@@ -281,6 +263,22 @@ class MainActivity : ComponentActivity() {
                 browserManager.setAppDarkTheme(darkTheme)
             }
 
+            // ──Delay first frame loading──
+            // During cold start, JIT needs to compile giant Composables such as AIChatPanel, ChatInputBar, etc.
+            // Compile allocation ~39MB → Trigger GC storm → The main thread is blocked for 150-950ms.
+            // The splash screen is the only thing on screen for the first ~3 s, so JIT can warm the hot
+            // path behind it and the heavy chat tree mounts without a visible hitch.
+            var contentReady by remember { androidx.compose.runtime.mutableStateOf(false) }
+            // Survives rotation: the splash must not replay on a configuration change.
+            var splashDone by androidx.compose.runtime.saveable.rememberSaveable {
+                androidx.compose.runtime.mutableStateOf(false)
+            }
+            LaunchedEffect(Unit) {
+                androidx.compose.runtime.withFrameNanos { }
+                kotlinx.coroutines.delay(200)
+                contentReady = true
+            }
+
             AIEditorTheme(
                 darkTheme = darkTheme,
                 preset = AppThemePreset.findById(themePresetId),
@@ -295,6 +293,7 @@ class MainActivity : ComponentActivity() {
                     val bgPath by backgroundSettings.imagePathFlow.collectAsStateWithLifecycle(initialValue = null)
                     val bgAlpha by backgroundSettings.alphaFlow.collectAsStateWithLifecycle(initialValue = BackgroundSettingsRepository.DEFAULT_ALPHA)
                     Box(modifier = Modifier.fillMaxSize()) {
+                        if (contentReady) {
                         AppNavigation(
                             onboardingRepository = onboardingRepository,
                             perfMonitor = perfMonitor
@@ -327,10 +326,15 @@ class MainActivity : ComponentActivity() {
                         }
                         // beta package global watermark, placed on the top layer, does not intercept touches.
                         BetaWatermark()
+                        }
+                        if (!splashDone) {
+                            vyme.ai.agent.core.ui.splash.VymeSplashScreen(
+                                onFinished = { splashDone = true }
+                            )
+                        }
                     }
                 }
             }
-            } // else (contentReady)
         }
 
         // is in the foreground at this time, and starting the foreground service must be allowed: if the user has turned on resident keepalive, add a notification.
@@ -793,7 +797,9 @@ fun AppNavigation(
     val navBody: @Composable () -> Unit = {
         NavHost(
             navController = navController,
-            startDestination = "projects",
+            // Open straight into the conversation. The project/workspace picker stays reachable
+            // from the drawer (onOpenProjects) and from the chat header.
+            startDestination = "chat",
             // During the transition period, the exit page will move to the left out of its own area, and will be drawn to the left permanent session sidebar if not clamped on a large screen.
             modifier = Modifier.fillMaxSize().clipToBounds(),
             enterTransition = { pageEnter(forward = true) },

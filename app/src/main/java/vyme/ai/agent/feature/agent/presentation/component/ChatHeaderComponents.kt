@@ -1,9 +1,5 @@
 package vyme.ai.agent.feature.agent.presentation.component
 
-import android.os.Build
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -16,7 +12,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -42,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -55,6 +51,7 @@ import vyme.ai.agent.feature.agent.domain.model.AgentMode
 import vyme.ai.agent.feature.onboarding.domain.OnboardingStep
 import vyme.ai.agent.feature.onboarding.presentation.onboardingTarget
 import vyme.ai.agent.core.ui.ToolGridIcon
+import vyme.ai.agent.core.ui.mascot.VymeMascot
 import vyme.ai.agent.feature.settings.presentation.component.ModelLogoIcon
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.Menu
@@ -140,7 +137,7 @@ internal fun ChatHeader(
                 Text(
                     text = sessionTitle,
                     style = MaterialTheme.typography.titleMedium.copy(fontFamily = AppFonts.Serif),
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                    fontWeight = FontWeight.SemiBold,
                     color = titleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -287,37 +284,33 @@ internal fun RemoteConnectingPlaceholder(
     }
 }
 
+/**
+ * Empty conversation state: the animated mascot centred on the stage, with a short bold
+ * line under it. The group sits above the input bar so the composition feels centred.
+ */
 @Composable
 internal fun WelcomeState(bottomReserve: Dp, modifier: Modifier = Modifier) {
-    BoxWithConstraints(
-        modifier = modifier.padding(Spacing.xl),
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = Spacing.xl),
         contentAlignment = Alignment.Center
     ) {
-        val targetOffset = minOf(-(maxHeight * 0.13f), -(bottomReserve / 2))
-        val animatedOffset by animateDpAsState(
-            targetValue = targetOffset,
-            animationSpec = if (Build.VERSION.SDK_INT >= 30) snap() else tween(durationMillis = 220),
-            label = "welcome-offset"
-        )
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-            modifier = Modifier.offset(y = animatedOffset)
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+            modifier = Modifier.offset(y = -(bottomReserve / 2))
         ) {
+            VymeMascot(modifier = Modifier.size(148.dp))
             Text(
-                text = stringResource(R.string.chat_placeholder),
-                style = MaterialTheme.typography.headlineSmall.copy(
+                text = stringResource(R.string.chat_welcome_tagline),
+                style = MaterialTheme.typography.titleLarge.copy(
                     fontFamily = AppFonts.Display,
-                    fontSize = 30.sp,
-                    letterSpacing = 0.5.sp
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 21.sp,
+                    letterSpacing = 0.4.sp
                 ),
                 color = MaterialTheme.colorScheme.onBackground
-            )
-            Spacer(Modifier.height(Spacing.sm))
-            Text(
-                text = stringResource(R.string.chat_input_hint),
-                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = AppFonts.Sans),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
