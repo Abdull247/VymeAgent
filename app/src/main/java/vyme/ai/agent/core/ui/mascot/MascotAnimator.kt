@@ -2,6 +2,7 @@ package vyme.ai.agent.core.ui.mascot
 
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Stable
@@ -34,7 +35,8 @@ class MascotAnimator(
     private val random: Random = Random.Default,
 ) {
     /** One alpha per frame id - 1. Only opacity changes; alignment lives in [MascotFrames]. */
-    internal val layers: List<Animatable<Float>> = MascotFrames.all.map { Animatable(0f) }
+    internal val layers: List<Animatable<Float, AnimationVector1D>> =
+        MascotFrames.all.map { Animatable(0f) }
 
     var currentFrame by mutableIntStateOf(1)
         private set
@@ -268,7 +270,7 @@ class MascotAnimator(
         else -> Long.MIN_VALUE / 2
     }
 
-    private fun runSteps(steps: List<MascotStep>, myToken: Int): Boolean {
+    private suspend fun runSteps(steps: List<MascotStep>, myToken: Int): Boolean {
         for ((index, step) in steps.withIndex()) {
             if (myToken != token) return false
             val isLast = index == steps.lastIndex
