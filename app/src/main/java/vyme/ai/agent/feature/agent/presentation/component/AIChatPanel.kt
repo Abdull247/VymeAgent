@@ -1385,10 +1385,14 @@ fun AIChatPanel(
         WindowInsets.statusBars.getTop(density).toDp()
     } + CHAT_HEADER_HEIGHT_DP.dp + 12.dp + (if (isRemote && connectionState != null) CHAT_HEADER_CONNECTION_ROW_DP.dp else 0.dp)
 
+    // Lets user bubbles slide their action row away when the list scrolls.
+    val listScrolling = remember(listState) { derivedStateOf { listState.isScrollInProgress } }
+
     CompositionLocalProvider(
         LocalMarkdownImageTransformer provides markdownImageTransformer,
         LocalImageViewer provides imageViewerState,
-        LocalAttachmentOpener provides attachmentOpener
+        LocalAttachmentOpener provides attachmentOpener,
+        LocalChatListScrolling provides listScrolling
     ) {
         Scaffold(
         containerColor = chatPageColor(),
@@ -1645,6 +1649,46 @@ fun AIChatPanel(
                 connectionState = connectionState?.takeIf { isRemote },
                 showMenuButton = showMenuButton,
                 toolsActive = showToolsSheet || terminalActive || gitActive || browserActive,
+                toolsMenu = {
+                    if (showToolsSheet) {
+                        ChatToolsMenu(
+                            isAndroidProject = currentWorkspace?.path?.let { ProjectKindDetector.isAndroidProject(it) } == true,
+                            onTerminal = {
+                                showToolsSheet = false
+                                onNavigateToTerminal()
+                            },
+                            onAppConfigurations = {
+                                showToolsSheet = false
+                                onAppConfigurations()
+                            },
+                            onBuildApk = {
+                                showToolsSheet = false
+                                onBuildApk()
+                            },
+                            onEditor = {
+                                showToolsSheet = false
+                                onNavigateToEditor()
+                            },
+                            onBrowser = {
+                                showToolsSheet = false
+                                onNavigateToBrowser()
+                            },
+                            onGit = {
+                                showToolsSheet = false
+                                onNavigateToGit()
+                            },
+                            onNetwork = {
+                                showToolsSheet = false
+                                onNavigateToNetwork()
+                            },
+                            onCredentials = {
+                                showToolsSheet = false
+                                onNavigateToCredentials()
+                            },
+                            onDismiss = { showToolsSheet = false }
+                        )
+                    }
+                },
                 glassBackdrop = glassLayer,
                 glassLuminance = { glassLuminance.luminance },
                 glassContentColor = glassLuminance.contentColor,
@@ -1915,45 +1959,6 @@ fun AIChatPanel(
         }
         }
     }
-
-        if (showToolsSheet) {
-            ChatToolsSheet(
-                isAndroidProject = currentWorkspace?.path?.let { ProjectKindDetector.isAndroidProject(it) } == true,
-                onTerminal = {
-                    showToolsSheet = false
-                    onNavigateToTerminal()
-                },
-                onAppConfigurations = {
-                    showToolsSheet = false
-                    onAppConfigurations()
-                },
-                onBuildApk = {
-                    showToolsSheet = false
-                    onBuildApk()
-                },
-                onEditor = {
-                    showToolsSheet = false
-                    onNavigateToEditor()
-                },
-                onBrowser = {
-                    showToolsSheet = false
-                    onNavigateToBrowser()
-                },
-                onGit = {
-                    showToolsSheet = false
-                    onNavigateToGit()
-                },
-                onNetwork = {
-                    showToolsSheet = false
-                    onNavigateToNetwork()
-                },
-                onCredentials = {
-                    showToolsSheet = false
-                    onNavigateToCredentials()
-                },
-                onDismiss = { showToolsSheet = false }
-            )
-        }
 
         // Dialogs are separate windows and do not take up parent layout size; mounting them after the Scaffold lets them cover the whole screen — under the tablet two-pane layout they cover the whole screen rather than just the chat column, and they are not pushed under the global background watermark that MainActivity draws on top.
         ImageViewerHost(state = imageViewerState, load = chatImageLoad)

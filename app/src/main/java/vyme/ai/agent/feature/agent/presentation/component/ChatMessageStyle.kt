@@ -70,6 +70,9 @@ internal object ChatStyle {
     /** User Pill Rounded Corners. */
     val bubbleCorner = 14.dp
 
+    /** User message bubble corner (big, soft pill). */
+    val userBubbleCorner = 26.dp
+
     /** Code card/difference card with rounded corners. */
     val cardCorner = 10.dp
 
@@ -81,6 +84,7 @@ internal object ChatStyle {
     // CornerSize). It can be seen during fast fling that items are repeatedly reorganized, accumulating into thousands of allocations per second → heap sawtooth → GC pauses
     // Dropped frames. These rounded corners are compile-time constants. Shape itself is immutable and stateless, and can be shared globally safely.
     val bubbleShape = RoundedCornerShape(bubbleCorner)
+    val userBubbleShape = RoundedCornerShape(userBubbleCorner)
     val cardShape = RoundedCornerShape(cardCorner)
     val panelShape = RoundedCornerShape(panelCorner)
 

@@ -101,6 +101,8 @@ internal fun ChatHeader(
     connectionState: vyme.ai.agent.feature.agent.domain.container.ConnectionState? = null,
     showMenuButton: Boolean = true,
     toolsActive: Boolean = false,
+    /** Popup content hosted next to the tools button so it anchors under it. */
+    toolsMenu: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
     @Suppress("UNUSED_PARAMETER")
     glassBackdrop: com.styropyr0.prismal.sources.PrismalGlassLayer? = null,
@@ -152,12 +154,15 @@ internal fun ChatHeader(
                         tint = titleColor
                     )
                 }
-                IconButton(onClick = onOpenTools) {
-                    Icon(
-                        LightMore,
-                        contentDescription = stringResource(R.string.chat_open_tools),
-                        tint = if (toolsActive) MaterialTheme.colorScheme.primary else titleColor
-                    )
+                Box {
+                    IconButton(onClick = onOpenTools) {
+                        Icon(
+                            LightMore,
+                            contentDescription = stringResource(R.string.chat_open_tools),
+                            tint = if (toolsActive) MaterialTheme.colorScheme.primary else titleColor
+                        )
+                    }
+                    toolsMenu()
                 }
             }
             // Remote mode only: connection status + token stats.

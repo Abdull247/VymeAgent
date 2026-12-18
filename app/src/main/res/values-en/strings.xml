@@ -2051,4 +2051,6 @@
     <string name="chat_menu_files">Files</string>
     <string name="chat_menu_project">Project</string>
     <string name="theme_preset_charcoal">Charcoal</string>
+    <string name="chat_show_more">Show more</string>
+    <string name="chat_show_less">Show less</string>
 </resources>

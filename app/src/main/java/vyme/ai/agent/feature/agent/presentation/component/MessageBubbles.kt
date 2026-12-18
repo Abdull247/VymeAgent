@@ -4,6 +4,20 @@ import android.content.ClipData
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -82,6 +96,16 @@ import kotlin.math.roundToInt
 /** Tool card entry duration (ms) and floating point: move it down slightly and then fade it in place. Only the draw layer is used without affecting the layout. */
 private const val MESSAGE_ENTRY_ANIM_MS = 260
 private val MESSAGE_ENTRY_RISE = 10.dp
+
+/** Lines a user bubble shows before it collapses behind a fade + "Show more". */
+private const val USER_BUBBLE_COLLAPSED_LINES = 8
+private val USER_BUBBLE_FADE_HEIGHT = 40.dp
+
+/** Ignore list scrolling this long (ms) after the actions were revealed, so layout growth can't hide them. */
+private const val ACTIONS_SCROLL_GRACE_MS = 600L
+
+/** Scroll state of the chat list, provided by AIChatPanel. User bubbles use it to slide their action row away. */
+internal val LocalChatListScrolling = compositionLocalOf<State<Boolean>?> { null }
 
 /** The division result of a round of tasks: starting point of the round + all assistant messages in the round (n steps in 1 round) + the one at the end of the round. */
 private data class AgentTurn(
@@ -271,6 +295,22 @@ internal fun AgentMessageItem(
     val clipboard = LocalClipboard.current
     val copyScope = rememberCoroutineScope()
 
+    // User bubbles keep their action row hidden until tapped; it slides away again when the list scrolls.
+    var actionsRevealed by remember(message.id) { mutableStateOf(false) }
+    var bubbleExpanded by remember(message.id) { mutableStateOf(false) }
+    var bubbleOverflows by remember(message.id, message.content) { mutableStateOf(false) }
+    val revealedAt = remember(message.id) { longArrayOf(0L) }
+    val listScrolling = LocalChatListScrolling.current
+    if (isUser && listScrolling != null) {
+        LaunchedEffect(listScrolling) {
+            snapshotFlow { listScrolling.value }.collect { scrolling ->
+                if (scrolling && System.currentTimeMillis() - revealedAt[0] > ACTIONS_SCROLL_GRACE_MS) {
+                    actionsRevealed = false
+                }
+            }
+        }
+    }
+
     // Tool card entry: only the newly added messages during this browsing period are played (entryDelayMs is not empty),
     // History, page switching and return, item recycling and remounting are all displayed directly (who should enter is determined by MessageEntryScheduler).
     // Only alpha and translationY are changed when entering the market (effective in the draw stage), and the height of the card is in place from the frame of insertion:
@@ -341,31 +381,18 @@ internal fun AgentMessageItem(
                                 )
                             }
                         } else if (isUser) {
-                            // User message: Right-align light-colored pills + dark text (no longer invert the entire theme color).
-                            Surface(
-                                shape = ChatStyle.bubbleShape,
-                                color = chatUserBubbleColor(),
-                                modifier = Modifier.widthIn(max = maxUserBubbleWidth)
-                            ) {
-                                SelectionContainer {
-                                    CompositionLocalProvider(
-                                        LocalTextSelectionColors provides TextSelectionColors(
-                                            handleColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            backgroundColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.24f),
-                                        )
-                                    ) {
-                                        Text(
-                                            text = message.content,
-                                            color = chatUserBubbleTextColor(),
-                                            style = MaterialTheme.typography.bodyMedium.copy(
-                                                lineHeight = 20.sp,
-                                                fontFamily = AppFonts.Sans
-                                            ),
-                                            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm)
-                                        )
-                                    }
+                            UserMessageBubble(
+                                text = message.content,
+                                maxWidth = maxUserBubbleWidth,
+                                expanded = bubbleExpanded,
+                                onExpandedChange = { bubbleExpanded = it },
+                                overflowing = bubbleOverflows,
+                                onOverflow = { bubbleOverflows = true },
+                                onClick = {
+                                    revealedAt[0] = System.currentTimeMillis()
+                                    actionsRevealed = !actionsRevealed
                                 }
-                            }
+                            )
                         } else {
                             // Assistant text: No container, directly laid on the page background (document flow). Leave only one paragraph space between blocks.
                             // The entire message still looks like a continuous text.
@@ -412,6 +439,7 @@ internal fun AgentMessageItem(
                 if ((hasContent || hasAttachments) && message.role != MessageRole.TOOL && isChunkFooter &&
                     (actionsVisible || hasMeta)
                 ) {
+                    val metaRow: @Composable () -> Unit = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val iconTint = MaterialTheme.colorScheme.onSurfaceVariant
                         // Fill in the space after the content has been sorted, otherwise the first element in this line will be indented by one space out of thin air.
@@ -497,6 +525,20 @@ internal fun AgentMessageItem(
                             )
                         }
                     }
+                    }
+                    if (isUser) {
+                        AnimatedVisibility(
+                            visible = actionsRevealed,
+                            enter = expandVertically(tween(240, easing = FastOutSlowInEasing), expandFrom = Alignment.Top) +
+                                slideInVertically(tween(240, easing = FastOutSlowInEasing)) { -it / 2 } +
+                                fadeIn(tween(200)),
+                            exit = shrinkVertically(tween(200, easing = FastOutSlowInEasing), shrinkTowards = Alignment.Top) +
+                                slideOutVertically(tween(200, easing = FastOutSlowInEasing)) { -it / 2 } +
+                                fadeOut(tween(140))
+                        ) { metaRow() }
+                    } else {
+                        metaRow()
+                    }
                     // The icon will be restored after 1.5s after successful copying.
                     if (copied) {
                         LaunchedEffect(copied) {
@@ -505,6 +547,92 @@ internal fun AgentMessageItem(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * User message bubble: big rounded pill, tap ripple, and long messages collapse behind a
+ * bottom fade with a "Show more" label (same placement as the reference bubble).
+ */
+@Composable
+private fun UserMessageBubble(
+    text: String,
+    maxWidth: Dp,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    overflowing: Boolean,
+    onOverflow: () -> Unit,
+    onClick: () -> Unit
+) {
+    val bubbleColor = chatUserBubbleColor()
+    val textColor = chatUserBubbleTextColor()
+    Surface(
+        onClick = onClick,
+        shape = ChatStyle.userBubbleShape,
+        color = bubbleColor,
+        modifier = Modifier
+            .widthIn(max = maxWidth)
+            .animateContentSize(tween(220, easing = FastOutSlowInEasing))
+    ) {
+        Column {
+            Box {
+                SelectionContainer {
+                    CompositionLocalProvider(
+                        LocalTextSelectionColors provides TextSelectionColors(
+                            handleColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            backgroundColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.24f),
+                        )
+                    ) {
+                        Text(
+                            text = text,
+                            color = textColor,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                lineHeight = 20.sp,
+                                fontFamily = AppFonts.Sans
+                            ),
+                            maxLines = if (expanded) Int.MAX_VALUE else USER_BUBBLE_COLLAPSED_LINES,
+                            overflow = TextOverflow.Clip,
+                            onTextLayout = { if (it.hasVisualOverflow) onOverflow() },
+                            modifier = Modifier.padding(
+                                start = 16.dp,
+                                end = 16.dp,
+                                top = 12.dp,
+                                bottom = if (overflowing) 0.dp else 12.dp
+                            )
+                        )
+                    }
+                }
+                // Upward shadow: text dissolves into the bubble colour right above "Show more".
+                if (overflowing && !expanded) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(USER_BUBBLE_FADE_HEIGHT)
+                            .background(
+                                Brush.verticalGradient(
+                                    0f to bubbleColor.copy(alpha = 0f),
+                                    1f to bubbleColor
+                                )
+                            )
+                    )
+                }
+            }
+            if (overflowing) {
+                Text(
+                    text = stringResource(if (expanded) R.string.chat_show_less else R.string.chat_show_more),
+                    color = textColor.copy(alpha = 0.7f),
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = AppFonts.Sans,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { onExpandedChange(!expanded) }
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                )
             }
         }
     }
