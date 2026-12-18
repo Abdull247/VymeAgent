@@ -396,11 +396,11 @@ class ResponsesStreamAccumulatorTest {
     fun refusal_delta_is_surfaced_as_content() {
         val acc = ResponsesStreamAccumulator()
         // Refuse to answer output_text: If you do not accept this event, the user can only see a blank reply.
-        acc.accept(event("{'type':'response.refusal.delta','delta':'Sorry, I can\'t'}"))
+        acc.accept(event("{'type':'response.refusal.delta','delta':'Sorry, I cannot'}"))
         acc.accept(event("{'type':'response.refusal.delta','delta':' help with this request.'}"))
         acc.accept(terminalEvent(ResponsesEvent.COMPLETED, "completed"))
 
-        assertEquals("Sorry, I can't help with this request.", acc.toResponse().content)
+        assertEquals("Sorry, I cannot help with this request.", acc.toResponse().content)
     }
 
     @Test

@@ -40,7 +40,7 @@ class BackupCryptoTest {
         val encryptedBytes = encrypt("payload".toByteArray(Charsets.UTF_8))
 
         assertArrayEquals("VYMEBK".toByteArray(Charsets.US_ASCII), encryptedBytes.copyOfRange(0, 6))
-        assertEquals(2, encryptedBytes[8].toInt())
+        assertEquals(2, encryptedBytes[6].toInt())
     }
 
     @Test

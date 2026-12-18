@@ -186,7 +186,7 @@ class McpJsonRpcTest {
         assertFalse(encoded.contains("input_schema"))
 
         val decoded = json.decodeFromString<McpToolDescriptor>(
-            """{'name':'read_file','description':'Read files','inputSchema':{'type':'object'}}"""
+            """{"name":"read_file","description":"Read files","inputSchema":{"type":"object"}}"""
         )
         assertEquals(tool, decoded)
     }
