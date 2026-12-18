@@ -628,7 +628,7 @@ class LinuxContainerEngine @Inject constructor(
             val result = execCaptured("echo \$HOME", projectPath = null, timeoutMs = 3000)
             val home = result.output.trim().ifEmpty { null }
             if (home != null) pathHomeResolver.containerHome = home
-        }.onFailure { FileLogger.w(TAG, "Check container /$HOME failed", it) }
+        }.onFailure { FileLogger.w(TAG, "Check container /\$HOME failed", it) }
     }
 
     /**
