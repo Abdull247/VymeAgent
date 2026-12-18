@@ -161,7 +161,7 @@ class AIEditorApp : Application(), Configuration.Provider {
     lateinit var fileCredentialRepository: vyme.ai.agent.feature.credentials.data.repository.FileCredentialRepository
 
     /** A unified pop-up window bridge for three-terminal git lack of credentials: monitor non-login requests sent by the credential helper in the container via file IPC,
-     *  Expose StateFlow for global pop-up window backfill and feed back to git. Must be started in the main thread (FileObserver is bound to the main Looper). * /
+     *  Expose StateFlow for global pop-up window backfill and feed back to git. Must be started in the main thread (FileObserver is bound to the main Looper).*/
     @Inject
     lateinit var credentialRequestBridge: vyme.ai.agent.feature.credentials.data.CredentialRequestBridge
 
@@ -350,8 +350,8 @@ class AIEditorApp : Application(), Configuration.Provider {
             FileLogger.i(
                 TAG,
                 "Device information: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}" +
-                    "(API ${Build.VERSION.SDK_INT})，ABI=${Build.SUPPORTED_ABIS.joinToString(",")}，" +
-                    "targetSdk=${applicationInfo.targetSdkVersion}，nativeLibraryDir=${applicationInfo.nativeLibraryDir}，" +
+                    "(API ${Build.VERSION.SDK_INT}); ABI=${Build.SUPPORTED_ABIS.joinToString(",")}; " +
+                    "targetSdk=${applicationInfo.targetSdkVersion}; nativeLibraryDir=${applicationInfo.nativeLibraryDir}; " +
                     "Version=$versionName"
             )
         }.onFailure { FileLogger.w(TAG, "Failed to record device information", it) }
@@ -413,7 +413,7 @@ class AIEditorApp : Application(), Configuration.Provider {
     /** Register the full version of BouncyCastle to replace the cropped version that comes with Android.
      *  sshj 0.38.0 uses X25519 for key exchange. Android’s own BC provider does not contain the X25519 algorithm.
      *  You need to remove the cropped version first and then register the full version of bcprov-jdk18on (sshj transitive dependency) and tell sshj to use it.
-     *  Must be completed before any sshj calls. * /
+     *  Must be completed before any sshj calls.*/
     private fun registerBouncyCastle() {
         // First remove the cropped version of BC that comes with Android, and then register the full version bcprov-jdk18on.
         // Use addProvider instead of insertProviderAt(…, 1): BC only needs to exist in the Provider list for sshj

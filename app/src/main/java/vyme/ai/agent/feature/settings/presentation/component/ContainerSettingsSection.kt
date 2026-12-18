@@ -916,7 +916,7 @@ private fun StringListEditor(
     }
 }
 
-/** Mount Editor: The two input boxes and delete button for each card "local directory + container directory" are spelled `local:container` when saving. * /
+/** Mount Editor: The two input boxes and delete button for each card "local directory + container directory" are spelled `local:container` when saving.*/
 @Composable
 private fun MountListEditor(
     title: String,

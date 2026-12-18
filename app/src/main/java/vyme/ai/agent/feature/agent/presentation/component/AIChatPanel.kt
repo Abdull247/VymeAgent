@@ -443,7 +443,7 @@ private fun buildTurnPersistentItems(
 private const val CHUNK_SPLIT_THRESHOLD_CHARS = 2_000
 
 /** Target character budget for each chunk: The text is packaged in markdown blocks. When a single block exceeds the budget (such as a huge table)
- *  Cut the bottom of the pocket by row to ensure that the height of any chunk is bounded (≈0.5-0.7 screens). * /
+ *  Cut the bottom of the pocket by row to ensure that the height of any chunk is bounded (≈0.5-0.7 screens).*/
 private const val CHUNK_BUDGET_CHARS = 1_200
 
 /**

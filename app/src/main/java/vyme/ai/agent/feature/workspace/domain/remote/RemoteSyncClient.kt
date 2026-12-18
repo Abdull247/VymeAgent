@@ -13,11 +13,11 @@ interface RemoteSyncClient {
     suspend fun isConnected(): Boolean
 
     /** Atomic reconnection: Disconnect the old connection and re-establish it. Used for synchronization engine detection/failed reconnection,
-     *  Avoid being inserted into the semi-connected state by other coroutines between disconnect and connect. * /
+     *  Avoid being inserted into the semi-connected state by other coroutines between disconnect and connect.*/
     suspend fun reconnect(host: String, port: Int, username: String, auth: RemoteAuth)
 
     /** Lightweight detection: whether the connection is still available. The isConnected flag is reused by default, and network protocols can be overridden to real round-trips (e.g. SFTP stat / FTP NOOP),
-     *  To detect TCP half-open disconnections that are not detected by isConnected. * /
+     *  To detect TCP half-open disconnections that are not detected by isConnected.*/
     suspend fun ping(): Boolean = isConnected()
 }
 

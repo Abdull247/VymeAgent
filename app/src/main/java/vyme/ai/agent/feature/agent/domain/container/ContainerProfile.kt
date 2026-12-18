@@ -20,7 +20,7 @@ data class ContainerProfile(
     val rootfsSource: RootfsSource,
     /** Custom image shell (such as /bin/sh or /bin/bash); automatically selected according to provision status if not specified. */
     val shellPath: String?,
-    /** Additional -b bindings, such as ["/sdcard:/mnt/sdcard"], are typed into the proot argv as `-b <binding>`. * /
+    /** Additional -b bindings, such as ["/sdcard:/mnt/sdcard"], are typed into the proot argv as `-b <binding>`.*/
     val extraBindings: List<String> = emptyList(),
     /** Additional proot arguments, appended unchanged to the base argv (e.g. ["-k","..."]). */
     val extraArgs: List<String> = emptyList(),

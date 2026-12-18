@@ -108,7 +108,7 @@ class StreamableHttpTransport(
     }
 
     /** Take the first `data:` payload (may span multiple lines) from the SSE stream and spell it into a complete JSON text.
-     * Multiple lines of data belong to the same event and are connected with line breaks according to SSE specifications (JSON allows blanks and can still be parsed after splicing). * /
+     * Multiple lines of data belong to the same event and are connected with line breaks according to SSE specifications (JSON allows blanks and can still be parsed after splicing).*/
     private fun extractSseJson(reader: java.io.BufferedReader?): String? {
         reader ?: return null
         val data = StringBuilder()

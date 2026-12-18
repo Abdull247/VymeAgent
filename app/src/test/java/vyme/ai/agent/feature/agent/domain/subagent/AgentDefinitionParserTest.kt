@@ -45,7 +45,7 @@ class AgentDefinitionParserTest {
             disallowedTools: [Bash]
             inject: [base, projectRules]
             ---
-            You are a research expert。
+            You are a research expert.
             """.trimIndent()
         )
 

@@ -394,7 +394,7 @@ private fun EmptyState(
 }
 
 /** Group list container: vertical scrolling + white rounded corner grouping, consistent with the container mirror page list. Reserve 70dp (tab bar height) at the bottom,
- *  The last item in the list can be completely scrolled above the floating tab bar without being blocked (same as the Git page). * /
+ *  The last item in the list can be completely scrolled above the floating tab bar without being blocked (same as the Git page).*/
 @Composable
 private fun SettingsList(
     scrollState: ScrollState,

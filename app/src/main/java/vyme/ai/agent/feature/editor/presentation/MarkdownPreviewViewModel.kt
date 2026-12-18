@@ -128,7 +128,7 @@ class MarkdownPreviewViewModel @Inject constructor(
     private inner class LocalAssetPathHandler : WebViewAssetLoader.PathHandler {
         override fun handle(path: String): WebResourceResponse? {
             val containerPath = containerPathOf(path)
-            FileLogger.v(TAG, "Preview local resources: $path -> \${containerPath ?:"null"}")
+            FileLogger.v(TAG, "Preview local resources: $path -> ${containerPath ?: "null"}")
             if (containerPath == null) {
                 FileLogger.w(TAG, "Preview resource path cannot be parsed: $path")
                 return notFound()

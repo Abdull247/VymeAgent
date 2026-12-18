@@ -162,7 +162,7 @@ class GitViewModel @Inject constructor(
 
     /** Warehouse snapshot: Concurrently pulling the results of status/graph/remote (+ optional identity). Does not include full branches/tags——
      * Those that are pulled asynchronously ([loadBranches]) after [refresh] succeeds to avoid blocking the first screen. The refs annotation of the
-     * graph only uses local branches ([repository.localRefsOnly], sub-second level), and the remote/tag annotation is completed by [loadBranches]. * /
+     * graph only uses local branches ([repository.localRefsOnly], sub-second level), and the remote/tag annotation is completed by [loadBranches].*/
     private data class RepoSnapshot(
         val status: GitStatus,
         val graph: GitGraph,

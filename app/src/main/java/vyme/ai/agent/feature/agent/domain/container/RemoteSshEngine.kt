@@ -246,7 +246,7 @@ class RemoteSshEngine @Inject constructor(
      *  Fallback to projectPath when ~/workspace does not exist (symlink not built).
      *  Inject GIT_CONFIG_GLOBAL pointing to ~/.vyme/gitconfig managed by the App:
      *  This file only exists when the user turns on "automatic injection" (including include user global configuration + includeIf restricted workspace root),
-     *  Git silently skips when the file does not exist - does not affect the user's manual git on the server. * /
+     *  Git silently skips when the file does not exist - does not affect the user's manual git on the server.*/
     private fun buildCdCommand(command: String, projectPath: String?): String {
         val prefix = "export GIT_CONFIG_GLOBAL=\"\$HOME/.vyme/gitconfig\"; "
         if (projectPath == null) return prefix + command

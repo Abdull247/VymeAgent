@@ -95,7 +95,7 @@ class BackupViewModel @Inject constructor(
         _state.value = BackupState.Working
         viewModelScope.launch {
             val pw = password.toCharArray().takeIf { it.isNotEmpty() }
-            FileLogger.i(TAG, "Import request: ${describeUri(uri)}(\${if (pw != null)"encryption" else "plain text"}）")
+            FileLogger.i(TAG, "Import request: ${describeUri(uri)} (${if (pw != null) "encrypted" else "plain"})")
             try {
                 val input = withContext(Dispatchers.IO) {
                     context.contentResolver.openInputStream(uri)
@@ -135,7 +135,7 @@ class BackupViewModel @Inject constructor(
 
     private suspend fun restoreFromUri(uri: Uri, pw: CharArray?, selected: Set<String>?) {
         try {
-            FileLogger.i(TAG, "Start restoring: ${describeUri(uri)}\${if (selected != null)"，Check workspace=${selected.size}indivual" else "，full amount"}")
+            FileLogger.i(TAG, "Start restoring: ${describeUri(uri)} (${if (selected != null) "selected workspaces=${selected.size}" else "all"})")
             val input = withContext(Dispatchers.IO) {
                 context.contentResolver.openInputStream(uri)
                     ?: throw IllegalArgumentException(context.getString(R.string.backup_read_failed))

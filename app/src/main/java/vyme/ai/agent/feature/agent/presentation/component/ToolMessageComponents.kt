@@ -123,7 +123,7 @@ internal const val TOOL_SECTION_LINE_LIMIT = 20
 
 /** The upper limit of characters for static (non-live) tool output rendering: the viewport height limit is 240dp. I can’t finish the long output, but
  *  Text will do layout measurement based on the full text (O characters) - when a 50KB output card is rolled into the viewport, a single layout can take up to 10ms+.
- *  is the direct source of combo spikes/frame drops when scrolling through chats quickly. Excessive truncation is displayed, and the complete content is recorded in the original record. * /
+ *  is the direct source of combo spikes/frame drops when scrolling through chats quickly. Excessive truncation is displayed, and the complete content is recorded in the original record.*/
 private const val TOOL_SECTION_CHAR_LIMIT = 16_000
 
 /** The maximum height of the tool "Command/Result" expanded window: after it is exceeded, it will scroll within the window and will no longer be infinitely high. */

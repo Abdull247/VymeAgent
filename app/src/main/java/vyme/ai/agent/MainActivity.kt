@@ -1342,7 +1342,7 @@ internal fun asChatFilePath(uri: String): String? {
     }
 }
 
-/** Remove the optional `:Line number` suffix; without it, the line number is 0. * /
+/** Remove the optional `:Line number` suffix; without it, the line number is 0.*/
 internal fun splitPathAndLine(path: String): Pair<String, Int> {
     val cleaned = path.substringBefore('#').trim()
     val m = TRAILING_LINE.find(cleaned) ?: return cleaned to 0

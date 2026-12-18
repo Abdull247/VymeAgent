@@ -233,7 +233,7 @@ class PromptFragmentCatalog @Inject constructor(
             PromptFragment(number, titleOf(file.name), source, content, file, extractDescription(content))
         }
 
-    /** Directory top level `<two digits>-<name>.md`, remove duplicates by number (with the same number, take the first one in dictionary order). * /
+    /** Directory top level `<two digits>-<name>.md`, remove duplicates by number (with the same number, take the first one in dictionary order).*/
     private fun numberedFragments(dir: File?): Map<Int, File> {
         val files = dir?.listFiles() ?: return emptyMap()
         val byNumber = LinkedHashMap<Int, File>()

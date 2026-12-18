@@ -42,7 +42,7 @@ class SharedPrefsSshHostKeyStore @Inject constructor(
     }.toMap()
 }
 
-/** Calculate the SHA-256 fingerprint of the host's public key, in the form of `SHA256:<base64>`, consistent with the format of ssh-keygen -lf. * /
+/** Calculate the SHA-256 fingerprint of the host's public key, in the form of `SHA256:<base64>`, consistent with the format of ssh-keygen -lf.*/
 fun sshHostKeyFingerprint(key: PublicKey): String {
     val digest = MessageDigest.getInstance("SHA-256").digest(key.encoded)
     return "SHA256:" + Base64.getEncoder().withoutPadding().encodeToString(digest)
@@ -61,7 +61,7 @@ class SshHostKeyVerifier @Inject constructor(
     private val store: SshHostKeyStore
 ) : net.schmizz.sshj.transport.verification.HostKeyVerifier {
     /** Details of the latest verification failure (to be confirmed); sshj will wrap the exception thrown by verify into TransportException,
-     *  The connection layer cannot capture by exception type, so it is passed through this field. consumePending is cleared after reading. * /
+     *  The connection layer cannot capture by exception type, so it is passed through this field. consumePending is cleared after reading.*/
     @Volatile
     private var pending: SshHostKeyPendingException? = null
 

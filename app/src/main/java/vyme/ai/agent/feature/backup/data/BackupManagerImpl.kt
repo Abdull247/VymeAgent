@@ -179,7 +179,7 @@ class BackupManagerImpl @Inject constructor(
     ): Result<RestoreStats> {
         val pw = password?.takeIf { it.isNotEmpty() }
         return withContext(Dispatchers.IO) {
-            FileLogger.i(TAG, "Import backup starts (\${if (pw != null)"encryption" else "plain text"}${if (selectedWorkspaces != null) "，Check workspace=${selectedWorkspaces.size}indivual" else "，full amount"}）")
+            FileLogger.i(TAG, "Import backup starts (${if (pw != null) "encrypted" else "plain"}; ${if (selectedWorkspaces != null) "selected workspaces=${selectedWorkspaces.size}" else "all"})")
             runCatching {
                 openTar(input, pw).use { source ->
                     restoreFromTar(source.tar, selectedWorkspaces)
@@ -194,7 +194,7 @@ class BackupManagerImpl @Inject constructor(
     override suspend fun previewImport(input: InputStream, password: CharArray?): Result<ImportPreview> {
         val pw = password?.takeIf { it.isNotEmpty() }
         return withContext(Dispatchers.IO) {
-            FileLogger.i(TAG, "Import preview starts (\${if (pw != null)"encryption" else "plain text"}）")
+            FileLogger.i(TAG, "Import preview starts (${if (pw != null) "encrypted" else "plain"})")
             runCatching {
                 openTar(input, pw).use { source ->
                     val tar = source.tar
@@ -395,7 +395,7 @@ class BackupManagerImpl @Inject constructor(
             if (count > 0) WorkspaceBackupMeta(ws.name, count) else null
         }
 
-    /** Second pass: Write each local workspace file into tar (`workspaces/<name>/<relative path>`). * /
+    /** Second pass: Write each local workspace file into tar (`workspaces/<name>/<relative path>`).*/
     private fun writeWorkspaceEntries(tar: TarArchiveOutputStream) {
         backupLocalWorkspaces().forEach { ws ->
             walkWorkspaceFiles(ws) { file, parts ->

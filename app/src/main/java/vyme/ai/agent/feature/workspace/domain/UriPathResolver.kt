@@ -26,7 +26,7 @@ object UriPathResolver {
     }
 
     /** Pure function: externalstorage docId → host real directory path; returns null if it cannot be parsed.
-     *  [primaryRoot] is the primary storage root of primary: branch mapping. It defaults to the common path of the primary user and can be injected into the test. * /
+     *  [primaryRoot] is the primary storage root of primary: branch mapping. It defaults to the common path of the primary user and can be injected into the test.*/
     fun resolveDocId(docId: String, primaryRoot: String = "/storage/emulated/0"): String? {
         if (docId.startsWith("primary:")) {
             val sub = docId.substringAfter("primary:", "")

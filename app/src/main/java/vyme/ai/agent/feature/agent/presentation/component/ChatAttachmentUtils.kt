@@ -42,7 +42,7 @@ private fun List<PendingUploadAttachment>.toAttachmentText(context: Context): St
             append('\n')
             append("- ")
             append(attachment.fileName)
-            append("：")
+            append(": ")
             append(attachment.containerPath)
         }
     }

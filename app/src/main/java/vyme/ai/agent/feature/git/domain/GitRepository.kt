@@ -114,7 +114,7 @@ class GitRepository @Inject constructor(
             }
     }
 
-    /** Clone the remote repository to the root directory of the current workspace (`git clone <url> .`). Success or failure is determined based on the exit code, and [GitCommandFailureException] is thrown on failure. * /
+    /** Clone the remote repository to the root directory of the current workspace (`git clone <url> .`). Success or failure is determined based on the exit code, and [GitCommandFailureException] is thrown on failure.*/
     suspend fun cloneRepo(url: String): String =
         gitCheckedWithTimeout(600_000L, "clone", url.trim(), ".")
 
@@ -703,7 +703,7 @@ class GitRepository @Inject constructor(
         return if (out.startsWith("fatal:") || out.startsWith("error:")) "" else out
     }
 
-    /** Specify the number of bytes of the file (`<ref>:<path>` / `:<path>`) under the specified ref; returns 0 if it cannot be obtained (non-existent/illegal ref). * /
+    /** Specify the number of bytes of the file (`<ref>:<path>` / `:<path>`) under the specified ref; returns 0 if it cannot be obtained (non-existent/illegal ref).*/
     private suspend fun refBlobSize(spec: String): Long =
         runCatching { git("cat-file", "-s", spec).trim().toLong() }.getOrDefault(0L)
 

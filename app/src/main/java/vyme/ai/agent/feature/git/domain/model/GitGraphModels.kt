@@ -46,10 +46,10 @@ data class GraphEdge(
     val fromLane: Int,
     val toLane: Int,
     /** The lane number to which this edge belongs (determines the color): the outgoing edge (fork) takes [fromLane] (the column of the commit that initiated the fork),
-     *  Take [toLane] for the incoming edge (the merged branch line merges into it) (the parent branch line inherits the main color of its branch). * /
+     *  Take [toLane] for the incoming edge (the merged branch line merges into it) (the parent branch line inherits the main color of its branch).*/
     val lane: Int,
     /** true=Merge into the edge (the parent branch merges into this submission from below, and draws the lower half of Bezier);
-     *  false=Outside (this submission branches to the parent and draws the lower half of Bezier). * /
+     *  false=Outside (this submission branches to the parent and draws the lower half of Bezier).*/
     val isMergeIn: Boolean
 )
 

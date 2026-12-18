@@ -48,7 +48,7 @@ data class AIProviderEntity(
      * The migrated schema verification failed (column sets are compared exactly, and if there is one more column, it will collapse).
      */
     val userAgent: String = "",
-    /** Custom request header (JSON-encoded Map<Header name, value>, empty is ""), completely overriding the default header with the same name. * /
+    /** Custom request header (JSON-encoded Map<Header name, value>, empty is ""), completely overriding the default header with the same name.*/
     val customHeaders: String = "",
     /** Provider list sorting number, the smaller it is, the higher it is; max+1 is assigned when creating a new one. */
     val sortOrder: Int = 0,

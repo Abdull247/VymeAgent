@@ -651,7 +651,7 @@ class GenerateImageTool @Inject constructor(
         "$DEFAULT_OUTPUT_DIR/gen_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(8)}"
 
     /** Output path derivation: remove the caller suffix, place the file in the real format, and add _1/_2 serial numbers after the file name for multiple files.
-     * The extension dot is only found after the last path separator: `~/.vyme/...` The dot of this type of path itself cannot be used as an extension separator. * /
+     * The extension dot is only found after the last path separator: `~/.vyme/...` The dot of this type of path itself cannot be used as an extension separator.*/
     private fun buildTargetPath(basePath: String, index: Int, format: String): String {
         val slash = basePath.lastIndexOf('/')
         val dot = basePath.lastIndexOf('.', basePath.length - 1).takeIf { it > slash } ?: -1

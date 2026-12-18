@@ -229,7 +229,7 @@ class RemoteSshConnection @Inject constructor(
     /**
      * Start the connection supervision coroutine: periodically detect liveness in remote mode, and automatically reconnect when the connection is disconnected (exponential backoff),
      * After successful reconnection, the [onReconnected] callback is triggered (for workspace reloading) and [connectionState] is maintained.
-     * Idempotent: repeated calls will not activate multiple supervisors. Only takes effect in remote mode. * /
+     * Idempotent: repeated calls will not activate multiple supervisors. Only takes effect in remote mode.*/
     fun startSupervisor(scope: CoroutineScope, onReconnected: suspend () -> Unit) {
         this.onReconnected = onReconnected
         if (supervisorJob?.isActive == true) return

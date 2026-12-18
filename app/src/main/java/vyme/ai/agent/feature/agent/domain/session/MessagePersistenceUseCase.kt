@@ -24,7 +24,7 @@ class MessagePersistenceUseCase @Inject constructor(
     private val json = Json { ignoreUnknownKeys = true }
 
     /** agent_messages table change version number: any write path (including rewind deletion, compression mark, cold start cleanup) triggers increment,
-     *  serves as an invalidation signal for the [buildHistory] cache. InvalidationTracker monitors table-level changes, covering all DAO writes. * /
+     *  serves as an invalidation signal for the [buildHistory] cache. InvalidationTracker monitors table-level changes, covering all DAO writes.*/
     private val dbVersion = java.util.concurrent.atomic.AtomicLong(0)
     private val historyCache = HashMap<String, HistoryEntry>()
 
@@ -45,7 +45,7 @@ class MessagePersistenceUseCase @Inject constructor(
     }
 
     /** LRU cache of embedded image base64: key = path:size:lastModified to avoid tool loops
-     *  Reread the file + base64 encoding with each round of LLM calls. Double caps on band entries and total bytes. * /
+     *  Reread the file + base64 encoding with each round of LLM calls. Double caps on band entries and total bytes.*/
     private val imageBase64Cache = object : LinkedHashMap<String, String>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean =
             size > MAX_IMAGE_CACHE_ENTRIES
@@ -280,7 +280,7 @@ class MessagePersistenceUseCase @Inject constructor(
                                 append('\n')
                                 append("- ")
                                 append(att.fileName)
-                                append("：")
+                                append(": ")
                                 append(att.containerPath)
                             }
                         }

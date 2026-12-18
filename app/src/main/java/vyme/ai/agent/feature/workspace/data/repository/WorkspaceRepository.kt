@@ -194,7 +194,7 @@ class WorkspaceRepository @Inject constructor(
     }
 
     /** Remote mode: Make sure remoteWorkspacePath exists (the path filled in by the user may not exist yet), if it does not exist, use mkdir -p to create it.
-     *  @return Whether it is successful; when the connection is unavailable, it will return false without prompting. * /
+     *  @return Whether it is successful; when the connection is unavailable, it will return false without prompting.*/
     private suspend fun ensureRemoteWorkspaceRoot(): Boolean {
         val cfg = remoteSshConnection.config ?: return false
         if (!remoteSshConnection.isConnected()) return false
@@ -432,7 +432,7 @@ class WorkspaceRepository @Inject constructor(
 
     /** Delete the workspace. The internal/remote workspace is deleted together with files and session records; the external local workspace is only disassociated and the physical directory is not deleted.
      *  Whether its session records are also deleted is determined by the switch in "Preferences".
-     *  If the current workspace is deleted, it will automatically switch to the first remaining one. * /
+     *  If the current workspace is deleted, it will automatically switch to the first remaining one.*/
     suspend fun deleteWorkspace(name: String) = withContext(Dispatchers.IO) {
         val target = _workspaces.value.firstOrNull { it.name == name }
         if (isLocal() && target?.type == WorkspaceType.EXTERNAL_LOCAL) {
@@ -494,7 +494,7 @@ class WorkspaceRepository @Inject constructor(
 
     /** The path of the current workspace, used by the projectRoot/command execution directory.
      * Local mode returns the absolute path of the host workspace; remote mode returns the remote absolute path of the selected workspace (command cd here).
-     * If unchecked, it will fall back to the project root directory locally and remotely to the configured remoteWorkspacePath. * /
+     * If unchecked, it will fall back to the project root directory locally and remotely to the configured remoteWorkspacePath.*/
     fun currentPath(): String {
         if (!isLocal()) {
             return _current.value?.path

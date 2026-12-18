@@ -70,7 +70,7 @@ private val CodeFontFamily = AppFonts.MonoCode
 
 /** Base increment (characters) for streaming parsing throttling: scales up proportionally to text length (+1 per 256 words).
  *  The typewriter snapshot takes about 24ms per frame. When enunciating words at low speed, only a few words are missing in one batch (visually still word by word); when catching up at high speed, the maximum number of words in one batch is
- *  8+len/256 words (visually insensitive at the end of the long article), reducing the execution frequency of preprocess+parse to 1/3~1/10 of the original. * /
+ *  8+len/256 words (visually insensitive at the end of the long article), reducing the execution frequency of preprocess+parse to 1/3~1/10 of the original.*/
 private const val STREAMING_PARSE_MIN_BASE = 8
 
 internal class MarkdownRenderCache(
@@ -136,13 +136,13 @@ internal fun MarkdownContent(
     /** The content displayed when the parsing is not completed (Loading); when it is null, it falls back to displaying the original plain text (chat streaming scenario). */
     loading: (@Composable () -> Unit)? = null,
     /** Long text virtual rendering: The text is rendered block by block using LazyColumn (the caller needs to cooperate with limited height constraints such as heightIn
-     *  can trigger lazy loading) to avoid lagging caused by the one-time full combination/measurement of extremely large md. * /
+     *  can trigger lazy loading) to avoid lagging caused by the one-time full combination/measurement of extremely large md.*/
     lazyScroll: Boolean = false,
     /** Caller streaming typing (typewriter text advances every ~24ms): parsed input is throttled by incremental threshold - enough
      *  [STREAMING_PARSE_MIN_BASE] + length/256 characters before re-preprocess+parse, and the rest of the frame rendering will be used
      *  The last successful result (the content only increases but does not jump, lagging behind at most by one batch of characters). Also streaming intermediate snapshots are not written to [cache]:
      *  One message every 24ms will fill up the LRU and squeeze out all the parsing results of historical messages. When rolling back to history, the entire message will be parsed again.
-     *  That’s where the combined spikes (15ms+ in a single frame) and frame drops come from when scrolling through chat history. * /
+     *  That’s where the combined spikes (15ms+ in a single frame) and frame drops come from when scrolling through chat history.*/
     streaming: Boolean = false
 ) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f

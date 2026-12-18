@@ -63,7 +63,7 @@ internal fun MarkdownPreviewWebView(
                     request: WebResourceRequest
                 ): WebResourceResponse? {
                     val response = viewModel.assetLoader.shouldInterceptRequest(request.url)
-                    FileLogger.v(TAG, "Preview resource request: ${request.url} -> \${if (response == null)"Go online" else "Blocked"}")
+                    FileLogger.v(TAG, "Preview resource request: ${request.url} -> ${if (response == null) "network" else "intercepted"}")
                     return response
                 }
 

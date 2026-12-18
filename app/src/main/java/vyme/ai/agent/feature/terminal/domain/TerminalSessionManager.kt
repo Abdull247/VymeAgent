@@ -62,7 +62,7 @@ class TerminalSessionManager @Inject constructor(
         /** command prints `[command exited: N]` and waits for a buffer (in milliseconds) of normal onFinished callbacks. */
         const val EXIT_MARKER_GRACE_MS = 1_500L
         /** The interval (milliseconds) for completing the bottom monitoring polling screen buffer. Old value 200ms Each round will build 2000 lines of transcript string,
-         *  The CPU continues to be occupied during long commands (build/installation); the overhead can be ignored after the interval is relaxed to 1s and combined with "Skip scanning without output growth". * /
+         *  The CPU continues to be occupied during long commands (build/installation); the overhead can be ignored after the interval is relaxed to 1s and combined with "Skip scanning without output growth".*/
         const val EXIT_MARKER_POLL_MS = 1_000L
         /** matches the positioning prefix of the command exit mark `[command exited: N]` (cooperates with manual parsing of the exit code to avoid full regular scanning). */
         const val EXIT_MARKER_PREFIX = "[command exited: "
@@ -382,7 +382,7 @@ class TerminalSessionManager @Inject constructor(
      * Use this as a reliable signal for the end of the command: short buffer after monitoring (to allow time for normal callback), and force the end if it is still Running.
      */
     /** Locate the exit marker `[command exited: N]` in the last line of the output text and parse the exit code; returns null if not found.
-     *  requires that the exit mark must appear as an independent line (starting with a newline or at the beginning of the text) and positioned backward from the end to avoid misjudgment in the PTY command line echo. * /
+     *  requires that the exit mark must appear as an independent line (starting with a newline or at the beginning of the text) and positioned backward from the end to avoid misjudgment in the PTY command line echo.*/
     private fun extractExitCode(output: String): Int? {
         val tail = output.takeLast(1000)
         val idx = tail.lastIndexOf(EXIT_MARKER_PREFIX)

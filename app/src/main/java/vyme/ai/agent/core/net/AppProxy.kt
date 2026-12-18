@@ -201,7 +201,7 @@ object AppProxy {
     /** NO_PROXY matching: comma separated, semantics consistent with curl (container side) - `*` All direct connections;
      *  `example.com` / `.example.com` matches itself and subdomains; `*.example.com` only subdomains;
      *  `host:port` The ports need to be consistent; IPv4/IPv6 CIDR network segments (such as 10.0.0.0/8, fd00::/8) are matched by prefix;
-     *  Case-insensitive; fallback to default value when configured as empty (consistent with container injection). * /
+     *  Case-insensitive; fallback to default value when configured as empty (consistent with container injection).*/
     private fun isNoProxy(host: String, port: Int, noProxy: String): Boolean {
         val list = noProxy.ifBlank { DEFAULT_NO_PROXY }
         val h = host.lowercase()
@@ -226,7 +226,7 @@ object AppProxy {
     }
 
     /** Split entry’s host and optional ports: `[::1]:1080`, `example.com:8080` Split ports;
-     *  Pure IPv6 literals (two or more colons) are treated as no ports to avoid mistaking `::1` for host+port. * /
+     *  Pure IPv6 literals (two or more colons) are treated as no ports to avoid mistaking `::1` for host+port.*/
     private fun splitEntryHostPort(entry: String): Pair<String, Int?> {
         if (entry.startsWith("[")) {
             val close = entry.indexOf(']')
@@ -245,7 +245,7 @@ object AppProxy {
     }
 
     /** CIDR prefix matching. only accepts IP literals (no DNS resolution - select() on network paths),
-     *  Either side is illegal or v4/v6 mixed returns false. * /
+     *  Either side is illegal or v4/v6 mixed returns false.*/
     private fun cidrMatch(host: String, cidr: String): Boolean {
         val slash = cidr.indexOf('/')
         if (slash <= 0) return false
@@ -296,7 +296,7 @@ object AppProxy {
 
     /** Probe URL: fixedly uses the connectivity endpoint of the Google search engine domain name (returns 204, direct connection is available in China),
      *  Tests whether the proxy actually forwards traffic. No third-party IP query service: avoid privacy leakage (export IP
-     *  does not exit the local machine), and the 204 response does not rely on the text format of the detection service. * /
+     *  does not exit the local machine), and the 204 response does not rely on the text format of the detection service.*/
     private const val PROBE_URL = "https://www.google.com/generate_204"
     private const val TEST_TIMEOUT_SECONDS = 8L
 

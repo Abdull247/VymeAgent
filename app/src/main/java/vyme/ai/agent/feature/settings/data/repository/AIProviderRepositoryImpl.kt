@@ -39,7 +39,7 @@ class AIProviderRepositoryImpl @Inject constructor(
             if (raw.isBlank()) emptyMap()
             else runCatching { json.decodeFromString<Map<String, String>>(raw) }.getOrDefault(emptyMap())
 
-        /** Parse multi-Key storage string: `value|weight` for each row; when the old data does not have `|`, the weight takes the default value. * /
+        /** Parse multi-Key storage string: `value|weight` for each row; when the old data does not have `|`, the weight takes the default value.*/
         private fun parseProviderKeys(raw: String): List<ProviderKey> =
             raw.split("\n").mapNotNull { line ->
                 val trimmed = line.trim()

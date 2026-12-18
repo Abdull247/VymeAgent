@@ -600,7 +600,7 @@ class LinuxContainerEngine @Inject constructor(
             FileLogger.i(
                 TAG,
                 "Container diagnostics ($reason): profile=${profile.id} mode=${profile.mode} rootfs=${desc(rootfs)}" +
-                    "mark=\${if (marker.isFile) marker.readText().trim() else"none"} " +
+                    "mark=${if (marker.isFile) marker.readText().trim() else "none"} " +
                     "proot=${desc(containerInstaller.prootBin)} loader=${desc(containerInstaller.prootLoader)} " +
                     "loader32=${desc(containerInstaller.prootLoader32)} provision.sh=${desc(provision)} " +
                     "nativeLibDir=${containerInstaller.prootBin.parentFile?.absolutePath} Available Space=${space}MB" +

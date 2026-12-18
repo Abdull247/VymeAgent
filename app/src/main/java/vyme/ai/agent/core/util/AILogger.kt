@@ -293,7 +293,7 @@ object AILogger {
         }
     }
 
-    /** Inline base64 data URL (`data:<mime>;base64,...`, mime can be empty/any). * /
+    /** Inline base64 data URL (`data:<mime>;base64,...`, mime can be empty/any).*/
     private val DATA_URL_REGEX = Regex("data:[A-Za-z0-9.+/-]*;base64,[A-Za-z0-9+/=_-]{$BASE64_MIN_CHARS,}")
     /** Bottom line: consecutive base64 characters at any position ≥ [BASE64_RUN_CHARS]. */
     private val LONG_BASE64_RUN_REGEX = Regex("[A-Za-z0-9+/=_-]{$BASE64_RUN_CHARS,}")

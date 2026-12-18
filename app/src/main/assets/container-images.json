@@ -45,7 +45,7 @@
       "id": "alpine-3.22",
       "name": "Alpine Linux",
       "version": "3.22.5",
-      "description": "Minimal Linux distro, rootfs only a few MB; fast to extract, small footprint"
+      "description": "Minimal Linux distro, rootfs only a few MB; fast to extract, small footprint",
       "sizeBytes": 4000000,
       "distro": "alpine",
       "path": "alpine/v3.22/releases/{abi}/alpine-minirootfs-3.22.5-{abi}.tar.gz",
@@ -55,7 +55,7 @@
       "id": "alpine-3.23",
       "name": "Alpine Linux",
       "version": "3.23.5",
-      "description": "Minimal Linux distro, rootfs only a few MB; fast to extract, small footprint"
+      "description": "Minimal Linux distro, rootfs only a few MB; fast to extract, small footprint",
       "sizeBytes": 4000000,
       "distro": "alpine",
       "path": "alpine/v3.23/releases/{abi}/alpine-minirootfs-3.23.5-{abi}.tar.gz",

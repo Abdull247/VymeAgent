@@ -11,7 +11,7 @@ import vyme.ai.agent.feature.git.domain.model.GraphEdge
  */
 internal object GitGraphBuilder {
 
-    /** Parsing `git log --pretty=format:%H%x1f%h%x1f%an%x1f%ar%x1f%s%x1f%P%x1f%b` outputs a [GraphCommit] list. * /
+    /** Parsing `git log --pretty=format:%H%x1f%h%x1f%an%x1f%ar%x1f%s%x1f%P%x1f%b` outputs a [GraphCommit] list.*/
     fun parseGraphCommits(raw: String): List<GraphCommit> =
         raw.split('\n').mapNotNull { line ->
             // The fields are separated by 0x1f: the submission information/author name may contain '|' (actual measurement of 7aba60f submission information containing '|' has caused

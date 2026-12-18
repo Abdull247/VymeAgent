@@ -201,7 +201,7 @@ internal fun AgentMessageItem(
     message: AgentUIMessage,
     /** Is it the latest message in the entire session (only it has "Copy/More"). User messages are not subject to this restriction: each message is permanent
      *  In this row of buttons, you can copy or rewind your own words at any time; the assistant message only displays the latest one to avoid historical replies being filled up.
-     *  Repeat button to cut the chat history into pieces. Timestamps, usage, and time-consuming are information and are not controlled by it. * /
+     *  Repeat button to cut the chat history into pieces. Timestamps, usage, and time-consuming are information and are not controlled by it.*/
     showActions: Boolean = false,
     liveOutput: String? = null,
     markdownCache: MarkdownRenderCache? = null,
@@ -221,7 +221,7 @@ internal fun AgentMessageItem(
     /** New message entry animation delay (ms): null means historical messages are displayed directly; when non-null, the first combination is delayed and then fades in and expanded. */
     entryDelayMs: Long? = null,
     /** Long message segmented rendering: When it is non-null, the body MarkdownContent will only render the segment.
-     *  The bubbles between the blocks are seamlessly connected (the first block has reflections, the last block has operation lines and bottom rounded corners), and the copy button still copies the entire message.content. * /
+     *  The bubbles between the blocks are seamlessly connected (the first block has reflections, the last block has operation lines and bottom rounded corners), and the copy button still copies the entire message.content.*/
     contentSlice: String? = null,
     /** Whether it is the first block of blocks (rendering block, top rounded corners); non-blocked messages are always true. */
     isChunkHeader: Boolean = true,

@@ -139,7 +139,7 @@ class SendFileTool @Inject constructor(
                                     append('\n')
                                     append("- ")
                                     append(file["name"]?.jsonPrimitive?.contentOrNull)
-                                    append("：")
+                                    append(": ")
                                     append(file["path"]?.jsonPrimitive?.contentOrNull)
                                 }
                             }

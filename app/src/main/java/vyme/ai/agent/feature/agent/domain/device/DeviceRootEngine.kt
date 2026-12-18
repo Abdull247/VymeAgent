@@ -79,7 +79,7 @@ class DeviceRootEngine @Inject constructor(
         /** su Detection result cache duration (milliseconds): Avoid forking the detection process for each command. */
         private const val PROBE_CACHE_MS = 30_000L
 
-        /** Single quotes surround shell strings (`'` → `'\''`). * /
+        /** Single quotes surround shell strings (`'` → `'\''`).*/
         fun shellQuote(s: String): String = "'" + s.replace("'", "'\\''") + "'"
     }
 

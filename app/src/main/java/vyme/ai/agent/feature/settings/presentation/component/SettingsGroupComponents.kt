@@ -198,7 +198,7 @@ internal fun SettingsDivider() {
 }
 
 /** iOS style search box: light gray capsule background, no borders, consistent with the grouping style of the settings page.
- *  [trailing] is an optional tail control (such as a clear button). * /
+ *  [trailing] is an optional tail control (such as a clear button).*/
 @Composable
 internal fun ModelSearchField(
     query: String,

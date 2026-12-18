@@ -647,7 +647,7 @@ class AIAgentViewModel @Inject constructor(
     }
 
     /** Expand/collapse the directory; when folding, all its descendants are removed from the expansion set to avoid residual monitoring and accidental deep opening when re-expanding. Changes are persisted by workspace.
-     *  The expansion needs to wait for the column directory to return. During the period, mark [expandingPath] to let the UI display the waiting animation and ignore repeated clicks on the same directory (otherwise it will be folded back). * /
+     *  The expansion needs to wait for the column directory to return. During the period, mark [expandingPath] to let the UI display the waiting animation and ignore repeated clicks on the same directory (otherwise it will be folded back).*/
     fun toggleExpand(path: String) {
         if (path == _expandingPath.value) return
         val current = _expandedPaths.value
@@ -870,7 +870,7 @@ class AIAgentViewModel @Inject constructor(
     val pasteConflict: StateFlow<Pair<String, String>?> = _pasteConflict.asStateFlow()
 
     /** Paste the clipboard contents into [targetDir]. When an item with the same name already exists in the target, send [pasteConflict] to have the UI pop-up window ask whether to overwrite it.
-     *  Do not perform pasting; otherwise paste directly. If the paste is successful, the clipboard will be cleared (regardless of copy/cut, it will be invalid after one paste). If it fails, it will be retained for retry. * /
+     *  Do not perform pasting; otherwise paste directly. If the paste is successful, the clipboard will be cleared (regardless of copy/cut, it will be invalid after one paste). If it fails, it will be retained for retry.*/
     fun pasteBrowseEntry(targetDir: String, onResult: (Boolean) -> Unit) = viewModelScope.launch {
         val clip = _browseClipboard.value ?: return@launch onResult(false)
         if (clip.sourcePath == targetDir) return@launch onResult(false)

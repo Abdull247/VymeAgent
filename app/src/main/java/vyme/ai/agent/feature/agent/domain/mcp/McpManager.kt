@@ -126,7 +126,7 @@ class McpManager @Inject constructor(
     private suspend fun connectOne(cfg: McpServerConfig): McpServerStatus {
         val t0 = System.currentTimeMillis()
         return try {
-            FileLogger.i(TAG, "[${cfg.name}] Start connecting (\${if (cfg.isStdio)"stdio" else "HTTP"}）")
+            FileLogger.i(TAG, "[${cfg.name}] Start connecting (${if (cfg.isStdio) "stdio" else "HTTP"})")
             val transport = if (cfg.isStdio) {
                 // The stdio server runs on the "runtime container": the current container is used in local mode, and the default container is used in remote SSH mode.
                 // The container is not ready and will not be automatically initialized. It will fail directly and be directed to the terminal page to complete the initialization.

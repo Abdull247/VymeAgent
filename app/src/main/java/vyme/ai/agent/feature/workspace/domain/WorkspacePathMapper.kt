@@ -71,7 +71,7 @@ class WorkspacePathMapper @Inject constructor(
     /** The root directory of the current workspace on the host. */
     private fun hostRoot(): File = File(workspaceRepository.currentPath())
 
-    /** [CONTAINER_ROOT] Expanded absolute path (`$HOME/workspace`) for path matching. Fallback to `/root` when home is not ready. * /
+    /** [CONTAINER_ROOT] Expanded absolute path (`$HOME/workspace`) for path matching. Fallback to `/root` when home is not ready.*/
     private fun resolvedContainerRoot(): String =
         pathHomeResolver.home().trimEnd('/') + "/workspace"
 
