@@ -103,19 +103,30 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       # beta uses the real signing setup: restore the keystore from secrets to app/vyme.jks and generate keystore.properties,
-      # exactly matching android-release.yml; missing either step leaves the beta APK unsigned.
+      # exactly matching android-release.yml. When VYME_KEYSTORE_BASE64 is not configured yet, fall back to the public
+      # debug key committed in the repo, so a push still produces an installable APK instead of a failed build.
       - name: Restore release keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.VYME_KEYSTORE_BASE64 }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > app/vyme.jks
+          set -e
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::VYME_KEYSTORE_BASE64 is not set; the beta APK is signed with the public debug key."
+            keytool -importkeystore -noprompt \
+              -srckeystore app/debug.keystore -srcstoretype PKCS12 -srcstorepass android -srcalias androiddebugkey \
+              -destkeystore app/vyme.jks -deststoretype JKS -deststorepass android -destkeypass android -destalias androiddebugkey
+          else
+            echo "$KEYSTORE_BASE64" | base64 -d > app/vyme.jks
+          fi
           echo "keystore restored ($(stat -c%s app/vyme.jks) bytes)"
 
       - name: Generate keystore.properties
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.VYME_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.VYME_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.VYME_KEY_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.VYME_KEYSTORE_BASE64 }}
+          # Defaults match the committed debug key used by the fallback above.
+          KEYSTORE_PASSWORD: ${{ secrets.VYME_KEYSTORE_PASSWORD || 'android' }}
+          KEY_ALIAS: ${{ secrets.VYME_KEY_ALIAS || 'androiddebugkey' }}
+          KEY_PASSWORD: ${{ secrets.VYME_KEY_PASSWORD || 'android' }}
         run: |
           cat > app/keystore.properties <<EOF
           storeFile=vyme.jks
@@ -123,6 +134,8 @@ jobs:
           keyAlias=$KEY_ALIAS
           keyPassword=$KEY_PASSWORD
           EOF
+          # The fallback keystore is converted to JKS, so pin the format for AGP.
+          if [ ! -z "$KEYSTORE_BASE64" ]; then :; else echo "storeType=JKS" >> app/keystore.properties; fi
           echo "app/keystore.properties generated"
 
       - name: Grant execute permission for gradlew
@@ -152,9 +165,9 @@ jobs:
 
       - name: Re-sign APKs with v1+v2+v3
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.VYME_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.VYME_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.VYME_KEY_PASSWORD }}
+          KEYSTORE_PASSWORD: ${{ secrets.VYME_KEYSTORE_PASSWORD || 'android' }}
+          KEY_ALIAS: ${{ secrets.VYME_KEY_ALIAS || 'androiddebugkey' }}
+          KEY_PASSWORD: ${{ secrets.VYME_KEY_PASSWORD || 'android' }}
         run: |
           set -e
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"

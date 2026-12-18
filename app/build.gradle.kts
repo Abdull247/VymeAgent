@@ -86,6 +86,8 @@ android {
             if (keystorePropertiesFile.exists()) {
                 storeFile = file(keystoreProperties["storeFile"] as String)
                 storePassword = keystoreProperties["storePassword"] as String
+                // Optional: pin the keystore format (JKS or PKCS12). Without it the JVM default applies.
+                storeType = keystoreProperties["storeType"] as String?
                 keyAlias = keystoreProperties["keyAlias"] as String
                 keyPassword = keystoreProperties["keyPassword"] as String
             }

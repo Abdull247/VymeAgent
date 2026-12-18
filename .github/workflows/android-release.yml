@@ -141,6 +141,11 @@ jobs:
           # Restored to app/vyme.jks, matching the path build.gradle.kts expects.
           KEYSTORE_BASE64: ${{ secrets.VYME_KEYSTORE_BASE64 }}
         run: |
+          set -e
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::VYME_KEYSTORE_BASE64 is not set; add the release keystore secret before tagging a release."
+            exit 1
+          fi
           echo "$KEYSTORE_BASE64" | base64 -d > app/vyme.jks
           echo "keystore restored ($(stat -c%s app/vyme.jks) bytes)"
 
