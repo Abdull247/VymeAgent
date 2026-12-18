@@ -89,7 +89,7 @@ fun VymeSplashScreen(
     ) {
         Box(
             modifier = Modifier
-                .size(200.dp)
+                .size(240.dp)
                 .graphicsLayer {
                     alpha = logoAlpha
                     scaleX = logoScale
@@ -109,7 +109,7 @@ fun VymeSplashScreen(
             Image(
                 painter = painterResource(R.mipmap.ic_launcher_foreground),
                 contentDescription = null,
-                modifier = Modifier.size(96.dp),
+                modifier = Modifier.size(132.dp),
             )
         }
 

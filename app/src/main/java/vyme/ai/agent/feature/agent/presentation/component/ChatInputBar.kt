@@ -161,7 +161,7 @@ private val INPUT_FIELD_VERTICAL_PADDING = 10.dp
 /** Floating box geometry: inner inset, button slots and outer margins. */
 private val INPUT_BAR_INSET = 6.dp
 /** Idle (keyboard hidden) gap between the bar and the screen edge with gesture navigation. */
-private val INPUT_BAR_IDLE_GAP = 28.dp
+private val INPUT_BAR_IDLE_GAP = 38.dp
 private val INPUT_BAR_SLOT = 44.dp
 private val INPUT_BAR_TOGGLE_SLOT = 40.dp
 private val INPUT_BAR_MARGIN_COLLAPSED = 10.dp
