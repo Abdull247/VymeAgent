@@ -492,9 +492,9 @@ class TerminalSessionManager @Inject constructor(
             FileLogger.i(
                 TAG,
                 "PTY startup: workspace=$workspace Executable=$executable" +
-                    "(exists=${java.io.File(executable).exists()}) argv=\${argv.joinToString(" ")}"
+                    "(exists=${java.io.File(executable).exists()}) argv=${argv.joinToString(" ")}"
             )
-            FileLogger.d(TAG, "PTY environment variable keys: \${invocation.env.keys.joinToString(",")}")
+            FileLogger.d(TAG, "PTY environment variable keys: ${invocation.env.keys.joinToString(",")}")
         }
         lateinit var session: TerminalSession
         val client = AppTerminalSessionClient(

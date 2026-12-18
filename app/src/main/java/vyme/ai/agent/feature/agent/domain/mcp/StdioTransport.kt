@@ -123,7 +123,7 @@ class StdioTransport(
         if (process != null) return@withLock
         if (closed) throw McpException(message = "[$serverName] transport closed")
 
-        FileLogger.i(TAG, "[$serverName] Start stdio server: $program \${programArgs.joinToString(" ")}")
+        FileLogger.i(TAG, "[$serverName] Start stdio server: $program ${programArgs.joinToString(" ")}")
         val p = try {
             engine.startStdioProcess(program, programArgs, projectPath, extraEnv, runtimeProfile)
         } catch (e: Exception) {
@@ -162,7 +162,7 @@ class StdioTransport(
                 }
                 // The request/notification with method is server→client (such as sampling/roots), which is currently not supported and ignored.
                 if (obj.containsKey("method")) {
-                    FileLogger.d(TAG, "[$serverName] Ignore server unsolicited messages: \${obj["method"]}")
+                    FileLogger.d(TAG, "[$serverName] Ignore server unsolicited messages: ${obj["method"]}")
                     continue
                 }
 

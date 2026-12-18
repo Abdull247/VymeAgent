@@ -80,7 +80,7 @@ class FtpSyncClient : RemoteSyncClient {
 
         ftpClient.enterLocalPassiveMode()
         ftpClient.setFileType(FTP.BINARY_FILE_TYPE)
-        FileLogger.i(TAG, "FTP control channel encoding=${ftpClient.controlEncoding}, UTF8 feature=\${ftpClient.hasFeature("UTF8")}")
+        FileLogger.i(TAG, "FTP control channel encoding=${ftpClient.controlEncoding}, UTF8 feature=${ftpClient.hasFeature("UTF8")}")
         isConnected = true
     }
 

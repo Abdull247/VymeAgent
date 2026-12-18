@@ -56,7 +56,7 @@ class ProviderProxyRegistry @Inject constructor(
                 entries.groupBy { it.first }.filter { it.value.size > 1 }.forEach { (key, pairs) ->
                     FileLogger.w(
                         TAG,
-                        "Multiple providers share $key, proxy configuration conflicts, only the first configuration takes effect: \${pairs.joinToString { p -> p.second.providerId }}"
+                        "Multiple providers share $key, proxy configuration conflicts, only the first configuration takes effect: ${pairs.joinToString { p -> p.second.providerId }}"
                     )
                 }
                 byHost = entries.groupBy({ it.first }, { it.second })

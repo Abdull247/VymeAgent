@@ -128,7 +128,7 @@ class SendFileTool @Inject constructor(
                 )
             }
 
-            FileLogger.i(TAG, "sendFile successful: ${paths.size} files \${paths.joinToString(", ") { fileAccess.toDisplayPath(it) }}")
+            FileLogger.i(TAG, "sendFile successful: ${paths.size} files ${paths.joinToString(", ") { fileAccess.toDisplayPath(it) }}")
             ToolResult.Success(
                 JsonObject(
                     mapOf(
