@@ -213,7 +213,7 @@ fun rememberMascotAnimator(): MascotAnimator {
     val context = LocalContext.current
     val animator = remember(scope) { MascotAnimator(scope) }
     val systemReducedMotion = remember(context) { isSystemReducedMotion(context) }
-    LaunchedEffect(systemReducedMotion) { animator.setReducedMotion(systemReducedMotion) }
+    LaunchedEffect(systemReducedMotion) { animator.applyReducedMotion(systemReducedMotion) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, animator) {

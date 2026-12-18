@@ -114,7 +114,7 @@ class MascotAnimator(
         if (isPaused) resume() else pause()
     }
 
-    fun setReducedMotion(value: Boolean) {
+    fun applyReducedMotion(value: Boolean) {
         reducedMotion = value
     }
 
