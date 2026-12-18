@@ -17,7 +17,7 @@ class MarkdownPreprocessorTest {
 
     @Test
     fun `inline math becomes math image link`() {
-        val out = process("Mass-energy equation /$E = mc^2\$ Very famous")
+        val out = process("Mass-energy equation \$E = mc^2\$ Very famous")
         assertTrue(out.contains(MarkdownPreprocessor.MATH_INLINE_SCHEME))
         val link = Regex("""!\[]\((vyme-math-inline://[^)]+)\)""").find(out)!!.groupValues[1]
         val (latex, block) = MarkdownPreprocessor.decodeMathLink(link)!!

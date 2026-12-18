@@ -111,12 +111,12 @@ class ContextCompactorTest {
 
     @Test
     fun cursorNeverDiscardsOversizedOrLeadingAssistantMaterial() {
-        val source = "Chinese".repeat(1_000)
+        val source = "\u6c49".repeat(1_000)
         val cursor = CompactionText.Cursor(listOf(source, "LAST"))
         val chunks = mutableListOf<String>()
         repeat(32) { if (!cursor.finished) chunks.add(cursor.next(100)) }
         assertTrue(cursor.finished)
-        assertEquals(1_000, chunks.sumOf { chunk -> chunk.count { it == 'Chinese' } })
+        assertEquals(1_000, chunks.sumOf { chunk -> chunk.count { it == '\u6c49' } })
         assertTrue(chunks.last().contains("LAST"))
         assertTrue(chunks.all { CompactionText.tokens(it) <= 100 })
         assertTrue(CompactionText.units(listOf(AgentMessage.AssistantMessage(content = "leading"))).single().contains("leading"))
