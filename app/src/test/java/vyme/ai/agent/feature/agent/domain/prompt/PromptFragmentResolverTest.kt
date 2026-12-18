@@ -22,7 +22,7 @@ class PromptFragmentResolverTest {
     }
 
     @Test
-    fun parseNumber_two digit prefix_value() {
+    fun parseNumber_two_digit_prefix_value() {
         assertEquals(0, PromptFragmentResolver.parseNumber("00-identity.md"))
         assertEquals(5, PromptFragmentResolver.parseNumber("05-My Rules.md"))
         assertEquals(50, PromptFragmentResolver.parseNumber("50-safety.md"))
@@ -30,7 +30,7 @@ class PromptFragmentResolverTest {
     }
 
     @Test
-    fun parseNumber_nontwodigit prefix_returnnull() {
+    fun parseNumber_nontwodigit_prefix_returnnull() {
         assertNull(PromptFragmentResolver.parseNumber("notes.md"))
         assertNull("One digit does not count", PromptFragmentResolver.parseNumber("0-x.md"))
         assertNull("Four digits are not counted", PromptFragmentResolver.parseNumber("2024-x.md"))
@@ -40,7 +40,7 @@ class PromptFragmentResolverTest {
     }
 
     @Test
-    fun numberedFragments_ascending numerical order_Filter nonmatching files() {
+    fun numberedFragments_ascending_numerical_order_Filter_nonmatching_files() {
         File(dir, "50-Safety.md").writeText("a")
         File(dir, "05-beginning.md").writeText("b")
         File(dir, "notes.md").writeText("c")
@@ -55,7 +55,7 @@ class PromptFragmentResolverTest {
     }
 
     @Test
-    fun numberedFragments_Same number_Take the first one in lexicographic order() {
+    fun numberedFragments_Same_number_Take_the_first_one_in_lexicographic_order() {
         File(dir, "50-zzz.md").writeText("z")
         File(dir, "50-aaa.md").writeText("a")
 
@@ -66,12 +66,12 @@ class PromptFragmentResolverTest {
     }
 
     @Test
-    fun numberedFragments_Directory does not exist_Return empty() {
+    fun numberedFragments_Directory_does_not_exist_Return_empty() {
         assertTrue(PromptFragmentResolver.numberedFragments(File(dir, "missing")).isEmpty())
     }
 
     @Test
-    fun isBuiltinDisabled_Exact name hits only() {
+    fun isBuiltinDisabled_Exact_name_hits_only() {
         File(dir, ".DS_Store").writeText("x")
         assertFalse(PromptFragmentResolver.isBuiltinDisabled(dir))
 

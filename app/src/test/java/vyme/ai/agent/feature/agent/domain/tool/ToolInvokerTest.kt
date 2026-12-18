@@ -72,7 +72,7 @@ class ToolInvokerTest {
      * Before the repair, tool execution occupied this thread (=ANR/crash); after the repair, it all fell to the IO pool thread.
      */
     @Test
-    fun runSync_Also falls on the singlethreaded main schedulerIOthread() = runBlocking {
+    fun runSync_Also_falls_on_the_singlethreaded_main_schedulerIOthread() = runBlocking {
         val mainSim = Executors.newSingleThreadExecutor { r -> Thread(r, "main-sim") }
         val dispatcher = mainSim.asCoroutineDispatcher()
         val execThreads = CopyOnWriteArrayList<String>()
@@ -104,7 +104,7 @@ class ToolInvokerTest {
      * Under the old behavior (Main single-thread serial), the total time consumption must be >= 1200ms, and the test fails.
      */
     @Test
-    fun runSync_Parallel batches inIOTrue concurrency on the pool() = runBlocking {
+    fun runSync_Parallel_batches_inIOTrue_concurrency_on_the_pool() = runBlocking {
         val startedAt = System.currentTimeMillis()
         runBlocking(Executors.newSingleThreadExecutor { r -> Thread(r, "main-sim") }.asCoroutineDispatcher()) {
             coroutineScope {
@@ -123,7 +123,7 @@ class ToolInvokerTest {
     }
 
     @Test
-    fun runSync_When the tool throws an exception it is packaged as execution failure() = runBlocking {
+    fun runSync_When_the_tool_throws_an_exception_it_is_packaged_as_execution_failure() = runBlocking {
         val result = invoker.runSync(FakeTool("Bash") {
             throw IllegalStateException("boom")
         }, call(), context)
@@ -133,7 +133,7 @@ class ToolInvokerTest {
     }
 
     @Test
-    fun runSync_CancellationExceptions are penetrated as is without packaging() {
+    fun runSync_CancellationExceptions_are_penetrated_as_is_without_packaging() {
         val tool = FakeTool("Bash") { throw CancellationException("cancelled") }
         var caught: Throwable? = null
         runBlocking {
@@ -147,7 +147,7 @@ class ToolInvokerTest {
     }
 
     @Test
-    fun runSync_Returns a not found error when the tool does not exist() = runBlocking {
+    fun runSync_Returns_a_not_found_error_when_the_tool_does_not_exist() = runBlocking {
         val result = invoker.runSync(null, call(name = "Non-existent tool"), context)
         assertTrue(result.isError)
         assertTrue(result.raw.contains("TOOL_NOT_FOUND"))
@@ -155,7 +155,7 @@ class ToolInvokerTest {
 
     /** sendFile result: attachments with host local path, feed the model’s transport string with local_path stripped off. */
     @Test
-    fun runSync_Extract attachments and strip local paths() = runBlocking {
+    fun runSync_Extract_attachments_and_strip_local_paths() = runBlocking {
         val files = JsonArray(listOf(JsonObject(mapOf(
             "path" to JsonPrimitive("/root/workspace/a.txt"),
             "local_path" to JsonPrimitive("/data/user/0/vyme.ai.agent/files/ws/a.txt"),
@@ -180,7 +180,7 @@ class ToolInvokerTest {
     }
 
     @Test
-    fun runStream_Progress events are returned and the final result is not an error() = runBlocking {
+    fun runStream_Progress_events_are_returned_and_the_final_result_is_not_an_error() = runBlocking {
         val progressThreads = CopyOnWriteArrayList<String>()
         val events = listOf(
             ToolStreamEvent.Progress(JsonPrimitive("line-1").toString()),
@@ -202,7 +202,7 @@ class ToolInvokerTest {
     }
 
     @Test
-    fun runStream_It also does not occupy the single thread of the caller() = runBlocking {
+    fun runStream_It_also_does_not_occupy_the_single_thread_of_the_caller() = runBlocking {
         val mainSim = Executors.newSingleThreadExecutor { r -> Thread(r, "main-sim") }
         val eventThreads = CopyOnWriteArrayList<String>()
         try {
@@ -229,7 +229,7 @@ class ToolInvokerTest {
     }
 
     @Test
-    fun runStream_Streaming tool did not returnCompletedThe result is missing error() = runBlocking {
+    fun runStream_Streaming_tool_did_not_returnCompletedThe_result_is_missing_error() = runBlocking {
         val result = invoker.runStream(
             FakeStreamTool("Bash", listOf(ToolStreamEvent.Progress(JsonPrimitive("x").toString()))),
             call(),

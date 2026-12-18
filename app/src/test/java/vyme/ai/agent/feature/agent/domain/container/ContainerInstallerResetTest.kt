@@ -33,7 +33,7 @@ class ContainerInstallerResetTest {
     }
 
     @Test
-    fun resetRootfs_Builtin container_Directory has been completely deleted when returning() = runTest {
+    fun resetRootfs_Builtin_container_Directory_has_been_completely_deleted_when_returning() = runTest {
         val rootfs = fakeRootfs(File(filesDir, "rootfs"), ".installed")
 
         installer.resetRootfs(ContainerProfile.BUILTIN_ALPINE)
@@ -43,7 +43,7 @@ class ContainerInstallerResetTest {
     }
 
     @Test
-    fun resetRootfs_Report the number of deleted entries() = runTest {
+    fun resetRootfs_Report_the_number_of_deleted_entries() = runTest {
         fakeRootfs(File(filesDir, "rootfs"), ".installed")
         val reported = mutableListOf<Int>()
 
@@ -54,7 +54,7 @@ class ContainerInstallerResetTest {
     }
 
     @Test
-    fun resetRootfs_custom container_Just delete your own directory and clear the system cache() = runTest {
+    fun resetRootfs_custom_container_Just_delete_your_own_directory_and_clear_the_system_cache() = runTest {
         val custom = localProfile("custom-1")
         val customRootfs = fakeRootfs(File(filesDir, "rootfs_custom-1"), ".installed_custom")
         val builtinRootfs = fakeRootfs(File(filesDir, "rootfs"), ".installed")
@@ -68,7 +68,7 @@ class ContainerInstallerResetTest {
     }
 
     @Test
-    fun resetRootfs_remoteSSHcontainer_Do not touch local directories with the same name() = runTest {
+    fun resetRootfs_remoteSSHcontainer_Do_not_touch_local_directories_with_the_same_name() = runTest {
         val remote = ContainerProfile(
             id = "custom-2",
             name = "Remote",
@@ -85,14 +85,14 @@ class ContainerInstallerResetTest {
     }
 
     @Test
-    fun resetRootfs_Return silently if directory does not exist() = runTest {
+    fun resetRootfs_Return_silently_if_directory_does_not_exist() = runTest {
         installer.resetRootfs(localProfile("custom-3"))
 
         assertFalse(File(filesDir, "rootfs_custom-3").exists())
     }
 
     @Test
-    fun resetRootfs_Delete to link target without following symbolic link() = runTest {
+    fun resetRootfs_Delete_to_link_target_without_following_symbolic_link() = runTest {
         val outside = File(root, "outside").apply { mkdirs() }
         val keep = File(outside, "important.txt").apply { writeText("keep me") }
         val rootfs = fakeRootfs(File(filesDir, "rootfs"), ".installed")
@@ -106,7 +106,7 @@ class ContainerInstallerResetTest {
     }
 
     @Test
-    fun prootTmpDirFor_Isolate by container_Resetting the builtin temporary directory does not affect custom containers() = runTest {
+    fun prootTmpDirFor_Isolate_by_container_Resetting_the_builtin_temporary_directory_does_not_affect_custom_containers() = runTest {
         val custom = localProfile("custom-4")
         fakeRootfs(File(filesDir, "rootfs_custom-4"), ".installed_custom")
         File(filesDir, "rootfs_custom-4/tmp").mkdirs()

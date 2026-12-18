@@ -63,7 +63,7 @@ class PromptFragmentCatalogTest {
     }
 
     @Test
-    fun list_Same number_Take the project layer with the highest priority() {
+    fun list_Same_number_Take_the_project_layer_with_the_highest_priority() {
         write(globalDir, "10-g.md", "G")
         write(localDir, BUILTIN_NAME, "L")
         write(projectDir, "10-p.md", "P")
@@ -75,7 +75,7 @@ class PromptFragmentCatalogTest {
     }
 
     @Test
-    fun list_No project layer_Roll back globally and then roll back locally() {
+    fun list_No_project_layer_Roll_back_globally_and_then_roll_back_locally() {
         write(localDir, BUILTIN_NAME, "L")
         write(globalDir, "10-g.md", "G")
         assertEquals(PromptFragmentSource.GLOBAL, catalog.list(workspaceDir.path).first { it.number == 10 }.source)
@@ -85,7 +85,7 @@ class PromptFragmentCatalogTest {
     }
 
     @Test
-    fun renderStatic_Splice the text in ascending order of numbers() {
+    fun renderStatic_Splice_the_text_in_ascending_order_of_numbers() {
         write(globalDir, "30-b.md", "BBB")
         write(globalDir, "10-a.md", "AAA")
 
@@ -93,7 +93,7 @@ class PromptFragmentCatalogTest {
     }
 
     @Test
-    fun saveOverride_Write to the specified layer and clear the old number() {
+    fun saveOverride_Write_to_the_specified_layer_and_clear_the_old_number() {
         catalog.saveOverride(12, "x", "X", workspaceDir.path, target = PromptFragmentSource.GLOBAL)
         assertTrue(File(globalDir, "12-x.md").isFile)
 
@@ -106,14 +106,14 @@ class PromptFragmentCatalogTest {
     }
 
     @Test
-    fun deleteOverride_Remove writable overlay() {
+    fun deleteOverride_Remove_writable_overlay() {
         write(globalDir, "12-x.md", "X")
         assertTrue(catalog.deleteOverride(12, workspaceDir.path))
         assertFalse(File(globalDir, "12-x.md").exists())
     }
 
     @Test
-    fun reorder_Renumber in new order and write to writable layer() {
+    fun reorder_Renumber_in_new_order_and_write_to_writable_layer() {
         write(globalDir, "10-a.md", "A")
         write(globalDir, "30-b.md", "B")
 
