@@ -1,0 +1,7 @@
+#!/bin/sh
+# `vyme` Command: Open the "Environment Installation" menu of the container environment script (provision.sh), which is equivalent to `provision.sh --env`.
+# The production environment file is in ~/.vyme/bin/ (provision.sh is one level above it); the workspace draft copy (vyme-env/bin/) has the same structure.
+# Therefore, it can be used in both places by locating it in the directory where the script itself is located. The logic is all in provision.sh and its common library lib/env-common.sh.
+SELF_DIR=$(dirname "$0")
+[ "${SELF_DIR#/}" = "$SELF_DIR" ] && SELF_DIR="$(pwd)/$SELF_DIR"
+exec sh "$SELF_DIR/../provision.sh" --env

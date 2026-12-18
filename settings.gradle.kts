@@ -20,7 +20,7 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "app"
+rootProject.name = "VymeAgent"
 
 include(":app")
 include(":terminal-emulator")

@@ -1,8 +1,8 @@
 # AICore (`aic`)
 
-Lightweight Android build engine for the AiCode Linux box. Orchestrates AAPT2, javac, D8, zipalign and apksigner without Gradle.
+Lightweight Android build engine for the Vyme Agent Linux box. Orchestrates AAPT2, javac, D8, zipalign and apksigner without Gradle.
 
-The existing `aicode` command is the env installer. This CLI is **`aic`**. Never overwrite `aicode`.
+The existing `vyme` command is the env installer. This CLI is **`aic`**. Never overwrite `vyme`.
 
 ## Layout
 
@@ -14,7 +14,7 @@ compiler/
   testdata/hello/     golden Java/XML tree
 ```
 
-Installed into the container as `/root/.aicode/bin/aic` (PATH already includes that dir). Shared assets live in `/root/.aicode/compiler/`.
+Installed into the container as `/root/.vyme/bin/aic` (PATH already includes that dir). Shared assets live in `/root/.vyme/compiler/`.
 
 ## First APK
 
@@ -28,7 +28,7 @@ cd HelloAi && aic build
 ls build/outputs/apk/debug/app-debug.apk
 ```
 
-`aic setup` reads `GET /api/toolchain/manifest` from AiCodeProBackend and downloads missing components from R2. Until those artifacts are uploaded, install the Android scenario via `aicode` (JDK + SDK + ARM64 overlay) and `aic doctor` will pick up `$ANDROID_HOME`.
+`aic setup` reads `GET /api/toolchain/manifest` from AiCodeProBackend and downloads missing components from R2. Until those artifacts are uploaded, install the Android scenario via `vyme` (JDK + SDK + ARM64 overlay) and `aic doctor` will pick up `$ANDROID_HOME`.
 
 ## Commands
 

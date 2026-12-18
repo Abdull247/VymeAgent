@@ -1,4 +1,4 @@
-# JSONL events + aicode.json reader. POSIX sh. Sourced.
+# JSONL events + vyme.json reader. POSIX sh. Sourced.
 
 aic_emit() {
     event="$1"
@@ -48,7 +48,7 @@ aic_emit_error() {
 }
 
 # Pull a scalar (string or number) for a known key from a simple JSON file.
-# Nested objects are flattened by unique key names in aicode.json format 1.
+# Nested objects are flattened by unique key names in vyme.json format 1.
 json_scalar() {
     file="$1"
     key="$2"
@@ -92,8 +92,8 @@ json_scalar() {
 
 load_project() {
     PROJECT_DIR="$1"
-    cfg="$PROJECT_DIR/aicode.json"
-    [ -f "$cfg" ] || die AIC_VALIDATE_MISSING "aicode.json not found in $PROJECT_DIR"
+    cfg="$PROJECT_DIR/vyme.json"
+    [ -f "$cfg" ] || die AIC_VALIDATE_MISSING "vyme.json not found in $PROJECT_DIR"
 
     PROJECT_FORMAT=$(json_scalar "$cfg" format 1)
     PROJECT_NAME=$(json_scalar "$cfg" name "$(basename "$PROJECT_DIR")")

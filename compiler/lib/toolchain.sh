@@ -196,7 +196,7 @@ print_doctor() {
         if [ "$AIC_JSON" != "1" ]; then
             printf '\n%sMissing tools.%s Install JDK 17 and run:\n' "$C_YELLOW" "$C_RESET" >&2
             printf '  aic setup android\n' >&2
-            printf '  # or the full SDK via the existing env installer: aicode\n' >&2
+            printf '  # or the full SDK via the existing env installer: vyme\n' >&2
         fi
         return 2
     fi
@@ -437,7 +437,7 @@ if failed and ok == 0:
     sys.exit(2)
 PY
     else
-        log "python3 not found; cannot parse manifest. Install python3 or the Android scenario via \`aicode\`."
+        log "python3 not found; cannot parse manifest. Install python3 or the Android scenario via \`vyme\`."
         die AIC_TOOLCHAIN_PYTHON "python3 required for aic setup"
     fi
     ensure_debug_keystore

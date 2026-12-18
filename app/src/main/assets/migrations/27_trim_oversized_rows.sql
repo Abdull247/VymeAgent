@@ -1,12 +1,12 @@
--- 清理 agent_messages 中因生图/多模态模型返回超大 base64 图片而超限的数据行
--- （SQLiteBlobTooBigException / CursorWindow 单行约 2MB 限制导致启动即崩）。
--- 含内嵌 data:image base64 的行：截断到 base64 起点前并附说明；
--- 其余超长字段一律截断到 200000 字符的安全阈值。
--- 注意：本文件的 SQL 字符串字面量内不能出现分号，否则会被 MigrationLoader 分割破坏。
+-- Clean up the data rows in agent_messages that exceed the limit due to the raw image/multimodal model returning oversized base64 images.
+-- (SQLiteBlobTooBigException / CursorWindow single row limit of about 2MB causes crash at startup).
+-- Lines with embedded data:image base64: truncated to the base64 starting point and appended
+-- All remaining overlong fields are truncated to the safety threshold of 200,000 characters.
+-- Note: Semicolons cannot appear in the SQL string literals of this file, otherwise they will be split and destroyed by MigrationLoader.
 
 UPDATE agent_messages SET content = CASE
-    WHEN instr(content, 'base64,') > 0 AND length(content) > 200000 THEN substr(content, 1, instr(content, 'base64,') - 1) || char(10) || '[图片数据已省略：内嵌图片数据过大]'
-    WHEN length(content) > 200000 THEN substr(content, 1, 200000) || char(10) || '[内容过长，已截断]'
+    WHEN instr(content, 'base64,') > 0 AND length(content) > 200000 THEN substr(content, 1, instr(content, 'base64,') - 1) || char(10) || '[Image data omitted: inline image payload too large]'
+    WHEN length(content) > 200000 THEN substr(content, 1, 200000) || char(10) || '[Content too long, truncated]'
     ELSE content
 END;
 

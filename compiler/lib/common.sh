@@ -1,8 +1,8 @@
 # Shared helpers for AICore (`aic`). POSIX sh. Sourced, not executed.
 
 AICORE_VERSION="0.1.0"
-AICORE_HOME="${AICORE_HOME:-${HOME:-/root}/.aicode/compiler}"
-AICORE_BIN_DIR="${AICORE_BIN_DIR:-${HOME:-/root}/.aicode/bin}"
+AICORE_HOME="${AICORE_HOME:-${HOME:-/root}/.vyme/compiler}"
+AICORE_BIN_DIR="${AICORE_BIN_DIR:-${HOME:-/root}/.vyme/bin}"
 AICORE_REGISTRY_URL="${AICORE_REGISTRY_URL:-https://aicodepro.onrender.com/api/toolchain}"
 
 C_BOLD=$(printf '\033[1m')
@@ -108,12 +108,12 @@ json_escape() {
     }'
 }
 
-# Walk up from DIR (default cwd) looking for aicode.json.
+# Walk up from DIR (default cwd) looking for vyme.json.
 find_project_root() {
     start="${1:-$(pwd)}"
     dir=$(abs_path "$start")
     while [ -n "$dir" ] && [ "$dir" != "/" ]; do
-        if [ -f "$dir/aicode.json" ]; then
+        if [ -f "$dir/vyme.json" ]; then
             printf '%s' "$dir"
             return 0
         fi

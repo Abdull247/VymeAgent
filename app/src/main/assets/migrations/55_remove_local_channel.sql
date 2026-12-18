@@ -1,4 +1,4 @@
--- 移除「本地通道」（RemoteProtocol.LOCAL）：旧版本创建的本地目录同步连接与其挂载记录一并清理。
--- 先删挂载再删连接，不依赖外键级联行为。
+-- Remove Local Channel (RemoteProtocol.LOCAL): The local directory synchronization connection created by the old version will be cleaned up together with its mount record.
+-- Delete the mount first and then delete the connection, without relying on foreign key cascading behavior.
 DELETE FROM remote_mounts WHERE connectionId IN (SELECT id FROM remote_connections WHERE protocol = 'LOCAL');
 DELETE FROM remote_connections WHERE protocol = 'LOCAL';

@@ -1,0 +1,931 @@
+package vyme.ai.agent.feature.git.presentation.component
+
+import android.content.ClipData
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import vyme.ai.agent.R
+import vyme.ai.agent.core.theme.Radius
+import vyme.ai.agent.core.theme.Spacing
+import vyme.ai.agent.core.theme.GitStatusColors
+import vyme.ai.agent.core.theme.semanticColors
+import vyme.ai.agent.core.ui.AppTextField
+import vyme.ai.agent.core.ui.dialogTextFieldColors
+import vyme.ai.agent.core.ui.FloatingTabBar
+import vyme.ai.agent.core.ui.FloatingTabItem
+import vyme.ai.agent.feature.settings.presentation.component.settingsPageBackground
+import vyme.ai.agent.feature.git.domain.model.GitStatus
+import vyme.ai.agent.feature.git.domain.model.GitTab
+import vyme.ai.agent.feature.git.presentation.GitViewModel
+import compose.icons.FeatherIcons
+import compose.icons.feathericons.Activity
+import compose.icons.feathericons.ArrowLeft
+import compose.icons.feathericons.CheckSquare
+import compose.icons.feathericons.Download
+import compose.icons.feathericons.RotateCcw
+import compose.icons.feathericons.Save
+import compose.icons.feathericons.GitBranch
+import compose.icons.feathericons.GitCommit
+import compose.icons.feathericons.Key
+import compose.icons.feathericons.RefreshCw
+import compose.icons.feathericons.X
+import compose.icons.feathericons.Zap
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GitScreen(
+    viewModel: GitViewModel,
+    onNavigateToCredentials: () -> Unit,
+    onNavigateBack: () -> Unit,
+    onOpenFile: ((String) -> Unit)? = null,
+    embedded: Boolean = false
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    // Real machine mode (DEVICE_ROOT): The device root environment does not have a git binary. This page is downgraded to "snapshot rollback" guidance.
+    val deviceRootMode by viewModel.deviceRootMode.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val clipboard = LocalClipboard.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    // toast → Snackbar One-time consumption.
+    LaunchedEffect(state.toast) {
+        state.toast?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.consumeToast()
+        }
+    }
+
+    var showCommitDialog by remember { mutableStateOf(false) }
+    var showPullConfirm by remember { mutableStateOf(false) }
+    var showMasterRenameConfirm by remember { mutableStateOf(false) }
+
+    // The scrolling status of the three tabs is unified to the page level, and "whether it is scrolling" is aggregated to weaken the scrolling of the bottom tab bar.
+    val statusListState = rememberLazyListState()
+    val branchesListState = rememberLazyListState()
+    val logListState = rememberLazyListState()
+
+    val pagerState = rememberPagerState { GitTab.entries.size }
+
+    val tabsScrolling by remember {
+        derivedStateOf {
+            statusListState.isScrollInProgress ||
+                branchesListState.isScrollInProgress ||
+                logListState.isScrollInProgress
+        }
+    }
+
+    // diff view: independent full-screen page, does not enter the Scaffold of GitScreen below, and avoids double-layer top bars.
+    if (state.diffVisible) {
+        DiffViewerScreen(
+            diffData = state.diffData,
+            filePath = state.diffPath,
+            onBack = { viewModel.clearDiff() },
+            onOpenInEditor = onOpenFile
+        )
+        return
+    }
+
+    Scaffold(
+        containerColor = settingsPageBackground(),
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.git_title)) },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = settingsPageBackground(),
+                    titleContentColor = MaterialTheme.colorScheme.onBackground
+                ),
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(
+                            if (embedded) FeatherIcons.X else FeatherIcons.ArrowLeft,
+                            contentDescription = stringResource(
+                                if (embedded) R.string.common_close else R.string.common_back
+                            )
+                        )
+                    }
+                },
+                actions = {
+                    if (!deviceRootMode) {
+                        IconButton(onClick = onNavigateToCredentials) {
+                            Icon(FeatherIcons.Key, contentDescription = stringResource(R.string.git_credentials_and_identity))
+                        }
+                        IconButton(onClick = { viewModel.refresh() }, enabled = !state.busy) {
+                            Icon(FeatherIcons.RefreshCw, contentDescription = stringResource(R.string.git_refresh))
+                        }
+                    }
+                }
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { padding ->
+        if (deviceRootMode) {
+            SnapshotRewindGuide(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                onBackToChat = onNavigateBack
+            )
+        } else {
+            Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                when {
+                    state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                    state.notARepo -> NotARepoState(
+                        busy = state.busy,
+                        onInit = viewModel::initRepo,
+                        onClone = viewModel::cloneRepo
+                    )
+                    else -> HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier.fillMaxSize()
+                    ) { page ->
+                        when (GitTab.entries[page]) {
+                            GitTab.STATUS -> StatusTab(
+                                status = state.status,
+                                busy = state.busy,
+                                hasRemote = state.hasRemote,
+                                hasIdentity = state.hasIdentity,
+                                stashes = state.stashes,
+                                stashesLoading = state.stashesLoading,
+                                untrackedDirFiles = state.untrackedDirFiles,
+                                untrackedDirLoading = state.untrackedDirLoading,
+                                listState = statusListState,
+                                onStage = viewModel::stage,
+                                onUnstage = viewModel::unstage,
+                                onStageAll = viewModel::stageAll,
+                                onUnstageAll = viewModel::unstageAll,
+                                onCommit = { showCommitDialog = true },
+                                onPull = {
+                                    if (state.status?.hasChanges == true) showPullConfirm = true else viewModel.pull()
+                                },
+                                onPush = { viewModel.push(onPromptRenameMaster = { showMasterRenameConfirm = true }) },
+                                onFileDiff = viewModel::loadWorktreeDiff,
+                                onStagedFileDiff = viewModel::loadStagedDiff,
+                                onUntrackedDiff = viewModel::loadUntrackedDiff,
+                                onRevert = viewModel::revertFile,
+                                onRevertAll = viewModel::revertAllUnstaged,
+                                onDeleteUntracked = viewModel::deleteUntracked,
+                                onToggleUntrackedDir = viewModel::toggleUntrackedDir,
+                                onCopyPath = { path ->
+                                    scope.launch {
+                                        clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("git-path", path)))
+                                        snackbarHostState.showSnackbar(context.getString(R.string.git_toast_path_copied))
+                                    }
+                                },
+                                onStashSave = viewModel::stashSave,
+                                onStashPop = viewModel::stashPop,
+                                onStashApply = viewModel::stashApply,
+                                onStashDrop = viewModel::stashDrop,
+                                onStashClear = viewModel::stashClear,
+                                onAbortMerge = viewModel::abortMerge,
+                                onAddToGitignore = viewModel::addToGitignore
+                            )
+                            GitTab.BRANCHES -> BranchesTab(
+                                branches = state.branches,
+                                tags = state.tags,
+                                branchesLoading = state.branchesLoading,
+                                branchesLoaded = state.branchesLoaded,
+                                checkoutLoading = state.checkoutLoading,
+                                listState = branchesListState,
+                                onLoadBranches = viewModel::loadBranches,
+                                onCheckout = viewModel::checkoutBranch,
+                                onCreateBranch = viewModel::createBranch,
+                                onDeleteBranch = viewModel::deleteBranch,
+                                onDeleteRemoteBranch = viewModel::deleteRemoteBranch,
+                                onRenameBranch = viewModel::renameBranch,
+                                onMergeBranch = viewModel::mergeBranch,
+                                onCreateTag = viewModel::createTag,
+                                onDeleteTag = viewModel::deleteTag
+                            )
+                            GitTab.LOG -> LogTab(
+                                graph = state.graph,
+                                commitFiles = state.commitFiles,
+                                loadingCommit = state.loadingCommit,
+                                graphLoadingMore = state.graphLoadingMore,
+                                listState = logListState,
+                                detailHash = state.commitDetailHash,
+                                onOpenCommit = viewModel::openCommitDetail,
+                                onCloseCommit = viewModel::closeCommitDetail,
+                                onFileDiff = viewModel::loadCommitFileDiff,
+                                onLoadMore = viewModel::loadMoreCommits,
+                                onCreateBranchAtCommit = { name, hash -> viewModel.createBranch(name, hash, false) },
+                                onCreateTagAtCommit = { name, hash -> viewModel.createTag(name, hash) },
+                                onResetToCommit = { hash, mode -> viewModel.resetToCommit(hash, mode) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Bottom gradient mask + floating tab group: The content can be scrolled to the bottom of the screen through the tab bar and masked by the gradient (same as the home page input box).
+            // Only warehouse state display: HorizontalPager is not combined when loading/non-warehouse state, and there is no content to switch when clicking the tab.
+            if (!state.loading && !state.notARepo) {
+                FloatingTabBar(
+                    pagerState = pagerState,
+                    items = listOf(
+                        FloatingTabItem(FeatherIcons.Activity, stringResource(R.string.git_tab_status)),
+                        FloatingTabItem(FeatherIcons.GitBranch, stringResource(R.string.git_tab_branches)),
+                        FloatingTabItem(FeatherIcons.GitCommit, stringResource(R.string.git_tab_commits))
+                    ),
+                    maskColor = settingsPageBackground(),
+                    isScrolling = tabsScrolling,
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                )
+            }
+        }
+    }
+    }
+
+    if (showPullConfirm) {
+        AlertDialog(
+            onDismissRequest = { showPullConfirm = false },
+            title = { Text(stringResource(R.string.git_pull)) },
+            text = { Text(stringResource(R.string.git_pull_dirty_confirm)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showPullConfirm = false
+                    viewModel.pull()
+                }) { Text(stringResource(R.string.git_pull_continue)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPullConfirm = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            }
+        )
+    }
+
+    if (showMasterRenameConfirm) {
+        AlertDialog(
+            onDismissRequest = { showMasterRenameConfirm = false },
+            title = { Text(stringResource(R.string.git_push_master_confirm_title)) },
+            text = { Text(stringResource(R.string.git_push_master_confirm_desc)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showMasterRenameConfirm = false
+                    viewModel.pushRenameMasterToMain()
+                }) { Text(stringResource(R.string.git_push_rename_to_main)) }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { showMasterRenameConfirm = false }) {
+                        Text(stringResource(R.string.common_cancel))
+                    }
+                    TextButton(onClick = {
+                        showMasterRenameConfirm = false
+                        viewModel.pushDirectly()
+                    }) { Text(stringResource(R.string.git_push_keep_master)) }
+                }
+            }
+        )
+    }
+
+    if (showCommitDialog) {
+        CommitDialog(
+            isGenerating = state.generatingCommitMessage,
+            onDismiss = { showCommitDialog = false },
+            onGenerateAiMessage = viewModel::generateCommitMessage,
+            onConfirm = { msg, amend ->
+                showCommitDialog = false
+                viewModel.commit(msg, amend)
+            }
+        )
+    }
+}
+
+/**
+ * Contents of the Git page in real machine mode (DEVICE_ROOT): Snapshot rollback guide.
+ *
+ * The device root environment does not have a git binary and cannot perform version management like the container mode; instead, use round-by-round checkpoint snapshots
+ * ([vyme.ai.agent.feature.agent.domain.checkpoint.CheckpointManager]) - with Cursor/Trae
+ * checkpoint rewind The same idea: every time a message is sent, the original content of the modified file is snapshotted, and when needed, click on that item in the conversation
+ * If you roll back on the message, the code will be restored to the current state (changed restoration, new deletion).
+ */
+@Composable
+private fun SnapshotRewindGuide(
+    modifier: Modifier = Modifier,
+    onBackToChat: () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md)
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+            shape = RoundedCornerShape(Radius.lg),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(Spacing.md),
+                verticalAlignment = Alignment.Top
+            ) {
+                Icon(
+                    imageVector = FeatherIcons.RotateCcw,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(Spacing.sm))
+                Column {
+                    Text(
+                        text = stringResource(R.string.git_device_root_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.git_device_root_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
+        }
+
+        SectionHeader(text = stringResource(R.string.git_snapshot_how_header))
+
+        SnapshotStep(
+            index = "1",
+            icon = FeatherIcons.Save,
+            title = stringResource(R.string.git_snapshot_step_create),
+            desc = stringResource(R.string.git_snapshot_step_create_desc)
+        )
+        SnapshotStep(
+            index = "2",
+            icon = FeatherIcons.RotateCcw,
+            title = stringResource(R.string.git_snapshot_step_rewind),
+            desc = stringResource(R.string.git_snapshot_step_rewind_desc)
+        )
+        SnapshotStep(
+            index = "3",
+            icon = FeatherIcons.CheckSquare,
+            title = stringResource(R.string.git_snapshot_step_choose),
+            desc = stringResource(R.string.git_snapshot_step_choose_desc)
+        )
+
+        SectionHeader(text = stringResource(R.string.git_snapshot_options_header))
+        SnapshotOptionRow(
+            title = stringResource(R.string.checkpoint_restore_code_and_conversation),
+            desc = stringResource(R.string.checkpoint_restore_code_and_conversation_desc)
+        )
+        SnapshotOptionRow(
+            title = stringResource(R.string.checkpoint_restore_conversation),
+            desc = stringResource(R.string.checkpoint_restore_conversation_desc)
+        )
+        SnapshotOptionRow(
+            title = stringResource(R.string.checkpoint_restore_code),
+            desc = stringResource(R.string.checkpoint_restore_code_desc)
+        )
+
+        Text(
+            text = stringResource(R.string.git_snapshot_scope_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = Spacing.xs)
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onBackToChat)
+                .padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = FeatherIcons.ArrowLeft,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(Spacing.sm))
+            Text(
+                text = stringResource(R.string.git_snapshot_back_chat),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+
+        Spacer(Modifier.height(Spacing.xl))
+    }
+}
+
+@Composable
+private fun SnapshotStep(
+    index: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    desc: String
+) {
+    Surface(
+        color = MaterialTheme.semanticColors.mutedSurface,
+        shape = RoundedCornerShape(Radius.md),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(Spacing.md),
+            verticalAlignment = Alignment.Top
+        ) {
+            Surface(
+                color = MaterialTheme.colorScheme.primary,
+                shape = RoundedCornerShape(Radius.pill),
+                modifier = Modifier.size(22.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = index,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                }
+            }
+            Spacer(Modifier.width(Spacing.sm))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = desc,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SnapshotOptionRow(
+    title: String,
+    desc: String
+) {
+    Surface(
+        color = MaterialTheme.semanticColors.mutedSurface,
+        shape = RoundedCornerShape(Radius.md),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = desc,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+internal fun StatusMetric(label: String, count: Int, color: Color, modifier: Modifier = Modifier) {
+    Surface(
+        color = MaterialTheme.semanticColors.mutedSurface,
+        shape = RoundedCornerShape(Radius.md),
+        modifier = modifier
+    ) {
+        Column(modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.sm)) {
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.titleMedium,
+                color = color,
+                fontFamily = FontFamily.Monospace,
+                maxLines = 1
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+internal fun SectionHeader(text: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = Spacing.lg, top = Spacing.lg, end = Spacing.lg, bottom = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+            fontWeight = FontWeight.Normal,
+            color = MaterialTheme.semanticColors.subtleText,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+/**
+ * Status code → Color matching (container color + foreground color).
+ *
+ * Consistent with most Git client conventions: new=green, modified=amber, delete=red, rename/copy=blue, untracked=grey,
+ * Conflict=purple, type change=green. Only the first character is used for judgment, and the X/Y columns of porcelain are mapped uniformly.
+ * The foreground color is adaptive according to the background brightness to avoid insufficient contrast caused by high-brightness backgrounds such as light gray and white text.
+ */
+private fun statusColor(code: String): Pair<Color, Color> {
+    val bg = when (code.firstOrNull()) {
+        'A' -> GitStatusColors.Added            // New
+        'M' -> GitStatusColors.Modified         // Modification
+        'D' -> GitStatusColors.Deleted          // Delete
+        'R', 'C' -> GitStatusColors.Renamed     // Rename/Copy
+        '?' -> GitStatusColors.Untracked        // Not tracked
+        'U' -> GitStatusColors.Conflict         // Conflict
+        'T' -> GitStatusColors.TypeChanged      // Type change
+        else -> GitStatusColors.Default         // Keep it secret
+    }
+    val fg = if (bg.luminance() > 0.45f) Color(0xFF0F172A) else Color.White
+    return bg to fg
+}
+
+@Composable
+internal fun StatusChip(text: String) {
+    val (bg, fg) = statusColor(text)
+    Surface(
+        color = bg,
+        shape = RoundedCornerShape(Radius.pill),
+        modifier = Modifier.size(width = 32.dp, height = 20.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = text.take(2),
+                style = MaterialTheme.typography.labelSmall,
+                fontFamily = FontFamily.Monospace,
+                color = fg
+            )
+        }
+    }
+}
+
+@Composable
+internal fun EmptyState(text: String) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Empty-repo state: initialize or clone. Success refreshes into the repo tabs. */
+@Composable
+private fun NotARepoState(
+    busy: Boolean,
+    onInit: () -> Unit,
+    onClone: (String) -> Unit
+) {
+    var showCloneDialog by remember { mutableStateOf(false) }
+
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.lg)
+        ) {
+            Text(
+                stringResource(R.string.git_not_a_repo),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                stringResource(R.string.git_init_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (busy) {
+                Spacer(Modifier.height(Spacing.sm))
+                CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                Text(
+                    stringResource(R.string.git_cloning_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    FilledTonalButton(
+                        onClick = onInit,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(FeatherIcons.GitBranch, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(Spacing.xs))
+                        Text(stringResource(R.string.git_init_repo))
+                    }
+                    FilledTonalButton(
+                        onClick = { showCloneDialog = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(FeatherIcons.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(Spacing.xs))
+                        Text(stringResource(R.string.git_clone_repo))
+                    }
+                }
+            }
+        }
+    }
+
+    if (showCloneDialog) {
+        CloneRepoDialog(
+            onDismiss = { showCloneDialog = false },
+            onConfirm = { url ->
+                showCloneDialog = false
+                onClone(url)
+            }
+        )
+    }
+}
+
+@Composable
+private fun CloneRepoDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit
+) {
+    var url by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = stringResource(R.string.git_clone_dialog_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Text(
+                    text = stringResource(R.string.git_clone_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                AppTextField(
+                    value = url,
+                    onValueChange = { url = it },
+                    label = stringResource(R.string.git_clone_url_label),
+                    placeholder = stringResource(R.string.git_clone_url_hint),
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    colors = dialogTextFieldColors()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val trimmed = url.trim()
+                    if (trimmed.isNotEmpty()) onConfirm(trimmed)
+                },
+                enabled = url.trim().isNotEmpty()
+            ) {
+                Text(stringResource(R.string.git_action_clone))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_cancel))
+            }
+        }
+    )
+}
+
+@Composable
+private fun CommitDialog(
+    isGenerating: Boolean,
+    onDismiss: () -> Unit,
+    onGenerateAiMessage: ((String) -> Unit) -> Unit,
+    onConfirm: (String, Boolean) -> Unit
+) {
+    var message by remember { mutableStateOf("") }
+    var amend by remember { mutableStateOf(false) }
+    val commitTypes = remember {
+        listOf("feat", "fix", "refactor", "chore", "docs", "style", "perf", "test")
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.git_commit_dialog_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                // The AI generation button is placed on the right side of the title bar, just like the toolbar action, lightweight and exquisite
+                Surface(
+                    color = if (isGenerating) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                    else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                    shape = RoundedCornerShape(Radius.pill),
+                    modifier = Modifier.clickable(enabled = !isGenerating) {
+                        onGenerateAiMessage { message = it }
+                    }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        if (isGenerating) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(13.dp),
+                                strokeWidth = 1.8.dp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = stringResource(R.string.git_commit_generating),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        } else {
+                            Icon(
+                                FeatherIcons.Zap,
+                                contentDescription = null,
+                                modifier = Modifier.size(13.dp),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = stringResource(R.string.git_commit_ai_generate),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                // Quick prefix Chip capsule list (with micro borders and rounded corners, highlighted when the current prefix is selected/matched)
+                val chipScrollState = rememberScrollState()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(chipScrollState),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                ) {
+                    commitTypes.forEach { type ->
+                        val isCurrentType = message.startsWith("$type:") || message.startsWith("$type(")
+                        val chipBg = if (isCurrentType) MaterialTheme.colorScheme.primaryContainer
+                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                        val chipFg = if (isCurrentType) MaterialTheme.colorScheme.onPrimaryContainer
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                        val borderStroke = if (isCurrentType) null
+                        else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+
+                        Surface(
+                            color = chipBg,
+                            shape = RoundedCornerShape(Radius.pill),
+                            border = borderStroke,
+                            modifier = Modifier.clickable {
+                                val prefix = "$type: "
+                                message = if (message.contains(": ")) {
+                                    prefix + message.substringAfter(": ")
+                                } else {
+                                    prefix + message
+                                }
+                            }
+                        ) {
+                            Text(
+                                text = type,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = if (isCurrentType) FontWeight.SemiBold else FontWeight.Normal,
+                                color = chipFg,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+                }
+
+                // Submit information input box
+                AppTextField(
+                    value = message,
+                    onValueChange = { message = it },
+                    label = stringResource(R.string.git_commit_message),
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = false,
+                    minLines = 3,
+                    colors = dialogTextFieldColors()
+                )
+
+                // Lightweight settings bar at the bottom: amend switch
+                Surface(
+                    color = MaterialTheme.semanticColors.mutedSurface,
+                    shape = RoundedCornerShape(Radius.md),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { amend = !amend }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = stringResource(R.string.git_commit_amend),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        vyme.ai.agent.core.ui.AppSwitch(
+                            checked = amend,
+                            onCheckedChange = { amend = it }
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { if (message.isNotBlank()) onConfirm(message.trim(), amend) },
+                enabled = message.isNotBlank() && !isGenerating
+            ) { Text(stringResource(R.string.git_action_commit)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
+    )
+}

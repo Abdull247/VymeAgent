@@ -11,7 +11,6 @@ on:
     paths-ignore:
       - '**.md'
       - 'docs/**'
-      - 'docs-site/**'
       - 'LICENSE'
       - '.gitignore'
   pull_request:
@@ -19,7 +18,6 @@ on:
     paths-ignore:
       - '**.md'
       - 'docs/**'
-      - 'docs-site/**'
       - 'LICENSE'
       - '.gitignore'
   workflow_dispatch:
@@ -69,7 +67,7 @@ jobs:
           #   package.xml path=37.0 -> inconsistent location; the whole directory gets ignored;
           #   source.properties ApiLevel=37.0 -> the platform resolves to API 0;
           #   removing both -> AGP has no registry to consult and reports Failed to find Platform SDK.
-          # The genuine package is attached as an asset to the v1.0.1 Release (android-platform-37.zip);
+          # The genuine package is attached as an asset to the sdk-platform-37 Release (android-platform-37.zip);
           # download and extract it directly; it is byte-identical to the locally compilable form.
           # Fetch it via the GitHub API asset endpoint (Accept: application/octet-stream): the public
           # release CDN (github.com/<owner>/<repo>/releases/download/...) intermittently returns HTTP 504.
@@ -81,8 +79,7 @@ jobs:
           ok=0
           for attempt in 1 2 3 4 5; do
             for url in \
-              "https://api.github.com/repos/hwsyyds666/AiCode/releases/assets/616260776" \
-              "https://github.com/hwsyyds666/AiCode/releases/download/v1.0.1/android-platform-37.zip"; do
+              "https://github.com/Abdull247/VymeAgent/releases/download/sdk-platform-37/android-platform-37.zip"; do
               echo "Downloading platform 37 from $url (attempt $attempt)"
               rm -f "$zipfile"
               if [ "${url#https://api.github.com/}" != "$url" ]; then
@@ -139,8 +136,8 @@ jobs:
           set -e
           mkdir -p dist
           sha7="${GITHUB_SHA::7}"
-          apk="aicode-universal-debug-${sha7}.apk"
-          bundle="aicode-universal-debug-${sha7}-bundle.zip"
+          apk="vyme-universal-debug-${sha7}.apk"
+          bundle="vyme-universal-debug-${sha7}-bundle.zip"
           cp app/build/outputs/apk/universal/debug/app-universal-debug.apk "dist/$apk"
           cd dist
           python3 -c "import zipfile,sys; assert zipfile.ZipFile(sys.argv[1]).testzip() is None" "$apk"
@@ -157,14 +154,14 @@ jobs:
       - name: Upload artifact 1/2 - universal debug APK (unzipped)
         uses: actions/upload-artifact@v7
         with:
-          path: dist/aicode-universal-debug-*.apk
+          path: dist/vyme-universal-debug-*.apk
           archive: false
           if-no-files-found: error
 
       - name: Upload artifact 2/2 - bundle zip (unzipped)
         uses: actions/upload-artifact@v7
         with:
-          path: dist/aicode-universal-debug-*-bundle.zip
+          path: dist/vyme-universal-debug-*-bundle.zip
           archive: false
           if-no-files-found: error
 

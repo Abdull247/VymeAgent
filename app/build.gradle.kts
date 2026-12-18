@@ -71,22 +71,8 @@ fun gitCommitCount(): Int = try {
     1
 }
 
-// The AI's built-in docs (~/.aicode/docs) are sourced from docs-site/docs at the repo root: the same Markdown builds the VitePress
-// site and is also copied into assets/docs to ship inside the APK, so what the site shows and what the AI reads always match.
-// Implemented as a plain Gradle Copy so APK builds need no Node — CI and F-Droid only require JDK + Gradle.
-val aiDocsGeneratedDir = layout.buildDirectory.dir("generated/aiDocs")
-val syncAiDocs = tasks.register<Sync>("syncAiDocs") {
-    description = "Copy the user docs from docs-site/docs into assets/docs for the AI to read inside the container"
-    from(rootProject.layout.projectDirectory.dir("docs-site/docs")) {
-        include("**/*.md")
-        // index.md is the docs-site landing page (hero-layout frontmatter); it is meaningless to the AI
-        exclude("index.md")
-    }
-    into(layout.buildDirectory.dir("generated/aiDocs/docs"))
-}
-
 android {
-    namespace = "com.aicode"
+    namespace = "vyme.ai.agent"
     // compileSdk 36→37: PrismalAGSL (Liquid Glass) declares minCompileSdk=37 in its aar-metadata;
     // below that AGP fails at dependency resolution/resource merging with "requires compileSdk 37". The android-37.0 SDK is installed.
     // Note: targetSdk stays locked at 28 (reasons in the defaultConfig block); compileSdk is independent and does not conflict.
@@ -126,7 +112,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.aicode"
+        applicationId = "vyme.ai.agent"
         minSdk = 26
         // targetSdk stays at 28, but PRoot is no longer the blocker: the full proot set is now shipped via jniLibs into nativeLibraryDir
         // (see the sourceSets and packaging.jniLibs comments), so W^X no longer blocks container startup. Before upgrading, still to resolve:
@@ -187,14 +173,12 @@ android {
         getByName("universal") { jniLibs.srcDirs("src/_armJniLibs", "src/_x86JniLibs") }
         getByName("armsolo") { jniLibs.srcDir("src/_armJniLibs") }
         getByName("x86solo") { jniLibs.srcDir("src/_x86JniLibs") }
-        // Docs do not live under app/src/main/assets; syncAiDocs generates them from docs-site/docs and merges them in
-        getByName("main") { assets.srcDir(aiDocsGeneratedDir) }
     }
 
     buildTypes {
-        // debug appends the .debug suffix → applicationId becomes com.aicode.debug, so it can coexist on one device
-        // with the release build (com.aicode) without overwriting it. The IDE no longer uninstalls the installed release when launching debug due to signature mismatch.
-        // Note: with a different applicationId, the debug variant uses /data/data/com.aicode.debug/ as its private directory,
+        // debug appends the .debug suffix → applicationId becomes vyme.ai.agent.debug, so it can coexist on one device
+        // with the release build (vyme.ai.agent) without overwriting it. The IDE no longer uninstalls the installed release when launching debug due to signature mismatch.
+        // Note: with a different applicationId, the debug variant uses /data/data/vyme.ai.agent.debug/ as its private directory,
         // so the rootfs extracted by release and release workspace projects are invisible to debug (they must be re-extracted/re-cloned) — expected isolation.
         debug {
             applicationIdSuffix = ".debug"
@@ -231,7 +215,7 @@ android {
             }
         }
         // beta test build: inherits all release configuration (signing/R8/resource shrinking/proguard) and only appends the .beta suffix
-        // → applicationId becomes com.aicode.beta, coexisting with the release build without overwriting it.
+        // → applicationId becomes vyme.ai.agent.beta, coexisting with the release build without overwriting it.
         // Built and uploaded to Artifacts by .github/workflows/beta.yml on push to main, for verification on test devices.
         create("beta") {
             initWith(getByName("release"))
@@ -485,8 +469,6 @@ tasks.register<Exec>("checkMigrations") {
     workingDir(rootProject.projectDir)
 }
 
-// Docs must be generated before assets merge; otherwise the first build (or a build after clean) ships an APK without docs/.
-tasks.named("preBuild") { dependsOn(syncAiDocs) }
 
 // ── Fix javac failures caused by generated AIDL files (Windows) ───────────────────────────────────────────────
 // The build-tools 35.0.0 aidl writes the full command line into the generated .java's header comment:

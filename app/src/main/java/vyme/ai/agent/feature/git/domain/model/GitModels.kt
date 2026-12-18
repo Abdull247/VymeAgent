@@ -1,0 +1,61 @@
+package vyme.ai.agent.feature.git.domain.model
+
+/**
+ * Git domain model. All fields are resolved by [vyme.ai.agent.feature.git.domain.GitRepository] The output of
+ * `git status --porcelain` / `git log` / `git for-each-ref` is obtained, pure data, no Android dependencies.
+ */
+
+/** Changes to a single file: path + XY two-character status code of git status + whether it has been staged (determined by the X column). */
+data class GitFileChange(
+    val path: String,
+    /** Shapes like "M"/"A"/"D"/"R"/"??", from porcelain output. Aggregation view of */
+    val statusCode: String,
+    val staged: Boolean
+)
+
+data class GitCommit(
+    val hash: String,
+    val shortHash: String,
+    val author: String,
+    val date: String,
+    val message: String
+)
+
+data class GitBranch(
+    val name: String,
+    val current: Boolean,
+    val remote: Boolean,
+    val upstream: String? = null,
+    val ahead: Int = 0,
+    val behind: Int = 0
+)
+
+data class GitTag(
+    val name: String,
+    val shortHash: String
+)
+
+data class GitStash(
+    val index: String,
+    val message: String,
+    val date: String
+)
+
+/** `git status`: branch tracking information + grouped file changes. */
+data class GitStatus(
+    val branch: String,
+    val ahead: Int,
+    val behind: Int,
+    val staged: List<GitFileChange>,
+    val unstaged: List<GitFileChange>,
+    val untracked: List<String>,
+    val conflicted: List<GitFileChange> = emptyList(),
+    val isMerging: Boolean = false,
+    val upstream: String? = null,
+    val isDetached: Boolean = false
+) {
+    val hasChanges: Boolean
+        get() = staged.isNotEmpty() || unstaged.isNotEmpty() || untracked.isNotEmpty() || conflicted.isNotEmpty()
+}
+
+enum class GitTab { STATUS, BRANCHES, LOG }

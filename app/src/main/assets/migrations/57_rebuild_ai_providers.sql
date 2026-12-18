@@ -1,7 +1,7 @@
--- v56 曾出现两套 schema：a8d5c5df 之前全新安装的库缺 userAgent 物理列，此前（含正式版 ≤52，
--- 迁移 40 加的）的库有该列。两类库版本号都可能是 56，无法再靠 onOpen 身份校验区分。
--- 升 57 并重建 ai_providers，使两类库统一到同一列集合。SQLite 3.18 无 ADD COLUMN IF NOT EXISTS，
--- 若用加列，在已有该列的库上会报 duplicate column，故一律重建（userAgent 补为空串）。
+-- There were two sets of schemas in v56: a8d5c5df. The newly installed library lacked the userAgent physical column. Previously (including the official version ≤52,
+-- Migration 40 plus) libraries have this column. The version number of both types of libraries may be 56, which can no longer be distinguished by onOpen identity verification.
+-- l 57 and rebuild ai_providers to unify the two types of libraries into the same column set. SQLite 3.18 None ADD COLUMN IF NOT EXISTS,
+-- Adding a column fails with a duplicate column error on databases that already have it, so the table is always rebuilt (userAgent is backfilled as an empty string).
 ALTER TABLE `ai_providers` RENAME TO `ai_providers_old`;
 
 CREATE TABLE `ai_providers` (

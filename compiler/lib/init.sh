@@ -94,7 +94,7 @@ copy_template_tree() {
     done
 }
 
-write_aicode_json() {
+write_vyme_json() {
     dest="$1"
     name="$2"
     pkg="$3"
@@ -102,7 +102,7 @@ write_aicode_json() {
     target_sdk="$5"
     compile_sdk="$6"
     template="$7"
-    cat > "$dest/aicode.json" <<EOF
+    cat > "$dest/vyme.json" <<EOF
 {
   "format": 1,
   "name": "$name",
@@ -128,7 +128,7 @@ EOF
 write_gitignore() {
     cat > "$1/.gitignore" <<'EOF'
 build/
-.aicode/
+.vyme/
 local.properties
 EOF
 }
@@ -167,7 +167,7 @@ cmd_init() {
     fi
 
     copy_template_tree "$tdir/project" "$dest" "$pkg" "$pkg_path" "$name" "$min_sdk" "$target_sdk" "$compile_sdk"
-    write_aicode_json "$dest" "$name" "$pkg" "$min_sdk" "$target_sdk" "$compile_sdk" "$template"
+    write_vyme_json "$dest" "$name" "$pkg" "$min_sdk" "$target_sdk" "$compile_sdk" "$template"
     write_gitignore "$dest"
 
     if [ "$AIC_JSON" = "1" ]; then

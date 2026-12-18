@@ -1,6 +1,6 @@
 #!/bin/sh
-# aic — AICore CLI. Lightweight Android build orchestrator for the AiCode Linux box.
-# Never named `aicode` (that command is the env installer).
+# aic — AICore CLI. Lightweight Android build orchestrator for the Vyme Agent Linux box.
+# Never named `vyme` (that command is the env installer).
 set -eu
 
 SELF="$0"
@@ -24,9 +24,9 @@ fi
 SELF_DIR=$(dirname "$SELF")
 AICORE_LIB_DIR="$SELF_DIR/lib"
 if [ ! -f "$AICORE_LIB_DIR/common.sh" ]; then
-    # Installed as /root/.aicode/bin/aic with libs under /root/.aicode/compiler/lib
-    if [ -f "${HOME:-/root}/.aicode/compiler/lib/common.sh" ]; then
-        AICORE_LIB_DIR="${HOME:-/root}/.aicode/compiler/lib"
+    # Installed as /root/.vyme/bin/aic with libs under /root/.vyme/compiler/lib
+    if [ -f "${HOME:-/root}/.vyme/compiler/lib/common.sh" ]; then
+        AICORE_LIB_DIR="${HOME:-/root}/.vyme/compiler/lib"
     elif [ -f "$SELF_DIR/../compiler/lib/common.sh" ]; then
         AICORE_LIB_DIR="$SELF_DIR/../compiler/lib"
     fi
@@ -56,14 +56,14 @@ AIC_SETUP_PROFILE="minimal"
 
 usage() {
     cat <<'EOF'
-aic — AICore, the lightweight Android compiler for AiCode
+aic — AICore, the lightweight Android compiler for Vyme Agent
 
 Usage:
   aic [--project DIR] [--json] [--verbose] <command>
 
 Commands:
   doctor              Report toolchain (javac, aapt2, d8, zipalign, apksigner)
-  setup [android]     Download components from the AiCode toolchain registry
+  setup [android]     Download components from the Vyme Agent toolchain registry
   init <name>         Create a native-xml Android project
   build               Produce a debug APK
   clean               Delete the project's build/ directory
@@ -97,7 +97,7 @@ need_project() {
     else
         root=$(find_project_root "$(pwd)" || true)
     fi
-    [ -n "$root" ] || die AIC_VALIDATE_MISSING "no aicode.json here (pass --project DIR or run aic init)"
+    [ -n "$root" ] || die AIC_VALIDATE_MISSING "no vyme.json here (pass --project DIR or run aic init)"
     load_project "$root"
 }
 

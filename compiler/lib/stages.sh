@@ -70,12 +70,12 @@ stage_validate() {
     t0=$(aic_now_ms)
 
     case "$PROJECT_FORMAT" in
-        ''|*[!0-9]*) die AIC_VALIDATE_FORMAT "aicode.json format is not a number" ;;
+        ''|*[!0-9]*) die AIC_VALIDATE_FORMAT "vyme.json format is not a number" ;;
     esac
     if [ "$PROJECT_FORMAT" -gt 1 ]; then
-        die AIC_VALIDATE_FORMAT "aicode.json format $PROJECT_FORMAT is newer than this engine (supports 1)"
+        die AIC_VALIDATE_FORMAT "vyme.json format $PROJECT_FORMAT is newer than this engine (supports 1)"
     fi
-    [ -n "$PROJECT_PACKAGE" ] || die AIC_VALIDATE_PACKAGE "missing package in aicode.json"
+    [ -n "$PROJECT_PACKAGE" ] || die AIC_VALIDATE_PACKAGE "missing package in vyme.json"
     valid_java_package "$PROJECT_PACKAGE" || die AIC_VALIDATE_PACKAGE "invalid Java package '$PROJECT_PACKAGE'"
     [ -f "$SRC_MANIFEST" ] || die AIC_VALIDATE_MANIFEST "missing $SRC_MANIFEST"
     [ -d "$SRC_JAVA" ] || die AIC_VALIDATE_JAVA "missing $SRC_JAVA"

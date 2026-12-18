@@ -1,5 +1,9 @@
-AiCode
-Copyright (C) 2026 AiCode contributors
+Vyme Agent
+Copyright (C) 2026 Vyme Agent contributors
+
+Vyme Agent is a rebranded fork of AiCode-Glass (https://github.com/hwsyyds666/Aicode-Glass),
+which is based on AiCode (https://github.com/jieapi/aicode). Copyright of the
+original project and its contributions belongs to the original authors.
 
 This product is licensed under the GNU General Public License version 3.0
 (GPL-3.0). See the LICENSE file for the full license text.

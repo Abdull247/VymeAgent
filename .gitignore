@@ -26,14 +26,14 @@ keystore.properties
 .claude/
 /.kotlin/
 /.agents/
-/.aicode/
+/.vyme/
 
-# 临时调试文件
+# Temporary debug files
 /*.log
 log-*.txt
 *.apk
 /test
 
-# Python（模型数据更新脚本）
+# Python (model data update scripts)
 __pycache__/
 *.pyc
