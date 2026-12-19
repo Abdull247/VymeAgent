@@ -1,11 +1,18 @@
 package vyme.ai.agent.feature.agent.presentation.component
 
 import android.content.ClipData
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +23,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,7 +38,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.ClipEntry
@@ -119,6 +130,26 @@ internal fun chatMutedSurfaceColor(): Color =
 @Composable
 internal fun chatCardSurfaceColor(): Color = MaterialTheme.colorScheme.surface
 
+/**
+ * Frosted rim for content cards: a faint top highlight that fades to almost nothing at the bottom.
+ * The card keeps its edge against the page without drawing a hard hairline.
+ */
+@Composable
+internal fun chatCardFrostBorderBrush(): Brush {
+    val dark = isChatDark()
+    return remember(dark) {
+        if (dark) {
+            Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.12f), Color.White.copy(alpha = 0.02f))
+            )
+        } else {
+            Brush.verticalGradient(
+                listOf(Color.Black.copy(alpha = 0.08f), Color.Black.copy(alpha = 0.02f))
+            )
+        }
+    }
+}
+
 /** A thin 1px horizontal line that fills the available width. */
 @Composable
 internal fun ChatHairline(modifier: Modifier = Modifier) {
@@ -191,7 +222,7 @@ internal fun ChatCodeCard(
             .fillMaxWidth()
             .clip(shape)
             .background(chatCardSurfaceColor())
-            .border(ChatStyle.hairline, chatHairlineColor(), shape)
+            .border(ChatStyle.hairline, chatCardFrostBorderBrush(), shape)
     ) {
         if (!title.isNullOrBlank() || !copyText.isNullOrBlank()) {
             Row(
@@ -272,50 +303,97 @@ internal val InnerScrollConsumeRemainder = object : NestedScrollConnection {
 }
 
 /**
- * The "Copy" text button at the head of the card: After clicking, it will briefly change to "Copied".
- *
- * The height is 32dp (the hit area after including inner margin is about 36dp): This is a secondary action in a very dense message area.
- * staggers the level with the 40dp main hit area of the tool row to prevent the entire screen from being filled with 44dp large buttons.
+ * Copy button shared by the response action row and the code card header: an icon button with the
+ * normal ripple, where the copy glyph cross-fades into a check mark and back.
+ */
+@Composable
+internal fun ChatCopyIconButton(
+    copied: Boolean,
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    iconSize: Dp = 14.dp,
+    onClick: () -> Unit
+) {
+    IconButton(
+        onClick = onClick,
+        modifier = modifier.size(24.dp),
+        colors = IconButtonDefaults.iconButtonColors(contentColor = tint)
+    ) {
+        AnimatedContent(
+            targetState = copied,
+            transitionSpec = {
+                (fadeIn(tween(150)) + scaleIn(initialScale = 0.7f, animationSpec = tween(150))) togetherWith
+                    (fadeOut(tween(90)) + scaleOut(targetScale = 0.7f, animationSpec = tween(90)))
+            },
+            label = "chat-copy-glyph"
+        ) { isCopied ->
+            Icon(
+                imageVector = if (isCopied) FeatherIcons.Check else FeatherIcons.Copy,
+                contentDescription = stringResource(
+                    if (isCopied) R.string.chat_copied else R.string.chat_copy
+                ),
+                modifier = Modifier.size(iconSize)
+            )
+        }
+    }
+}
+
+/**
+ * The copy button at the head of a code card: The same button as the response action row, so the
+ * glyph, the ripple and the check-mark round trip match the rest of the transcript.
  */
 @Composable
 internal fun ChatCopyAction(
     copyText: String,
-    modifier: Modifier = Modifier,
-    label: String = stringResource(R.string.chat_copy)
+    modifier: Modifier = Modifier
 ) {
     var copied by remember(copyText) { mutableStateOf(false) }
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    Row(
-        modifier = modifier
-            .clip(ChatStyle.panelShape)
-            .clickable {
-                scope.launch {
-                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("chat-copy", copyText)))
-                    copied = true
-                }
+    ChatCopyIconButton(
+        copied = copied,
+        modifier = modifier,
+        iconSize = 14.dp,
+        onClick = {
+            scope.launch {
+                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("chat-copy", copyText)))
+                copied = true
             }
-            .heightIn(min = 32.dp)
-            .padding(horizontal = Spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
-    ) {
-        Icon(
-            imageVector = if (copied) FeatherIcons.Check else FeatherIcons.Copy,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(12.dp)
-        )
-        Text(
-            text = if (copied) stringResource(R.string.chat_copied) else label,
-            style = MaterialTheme.typography.labelSmall.copy(fontFamily = AppFonts.Interface),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+        }
+    )
     if (copied) {
         LaunchedEffect(copied) {
             delay(1500)
             copied = false
         }
+    }
+}
+
+/**
+ * Fade + rise for a lazily listed row the first time it is composed, so a list fills smoothly
+ * instead of snapping in. [index] staggers the start, capped so long lists never wait.
+ */
+@Composable
+internal fun itemEnterModifier(
+    index: Int = 0,
+    enabled: Boolean = true,
+    staggerMs: Int = 22,
+    durationMs: Int = 260
+): Modifier {
+    // Rows composed after the list has settled (a scroll) keep their final state: no replay.
+    if (!enabled) return Modifier
+    var entered by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(index.coerceIn(0, 6).toLong() * staggerMs)
+        entered = true
+    }
+    val progress by animateFloatAsState(
+        targetValue = if (entered) 1f else 0f,
+        animationSpec = tween(durationMs, easing = FastOutSlowInEasing),
+        label = "item-enter"
+    )
+    return Modifier.graphicsLayer {
+        alpha = progress
+        translationY = (1f - progress) * 12.dp.toPx()
     }
 }

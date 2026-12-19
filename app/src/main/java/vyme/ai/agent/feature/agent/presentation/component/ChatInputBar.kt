@@ -578,6 +578,9 @@ internal fun ChatInputBar(
                         label = "composer-tools-reveal"
                     )
                     val toolsFraction = if (selectionMode) 0f else toolsReveal
+                    // Model and reasoning stay folded away while the bar is collapsed: they only slide in
+                    // with the expanded (focused/keyboard/multi-line) bar, as before.
+                    val modelToolsFraction = toolsFraction * expand
 
                     Row(
                         modifier = Modifier
@@ -613,7 +616,7 @@ internal fun ChatInputBar(
                         }
 
                         // Stays composed while hidden, so an open model sheet isn't torn down.
-                        RevealSlot(toolsFraction) {
+                        RevealSlot(modelToolsFraction) {
                             ModelIconButton(
                                 provider = activeProvider,
                                 providers = providers,
@@ -635,7 +638,7 @@ internal fun ChatInputBar(
                                     ?.let { ReasoningEffort.fromValues(it) }
                             }.orEmpty().ifEmpty { ReasoningEffort.entries }
                         }
-                        RevealSlot(toolsFraction) {
+                        RevealSlot(modelToolsFraction) {
                             ReasoningEffortSelector(
                                 effort = reasoningEffort,
                                 availableEfforts = availableEfforts,

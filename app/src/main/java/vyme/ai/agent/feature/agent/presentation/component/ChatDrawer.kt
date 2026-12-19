@@ -1,6 +1,7 @@
 package vyme.ai.agent.feature.agent.presentation.component
 
 import vyme.ai.agent.feature.agent.domain.model.AppMode
+import android.os.SystemClock
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
@@ -579,6 +580,12 @@ private fun SessionListTab(
     }
 }
 
+/** Row fade/placement duration of the drawer list. */
+private const val SESSION_ROW_ANIM_MS = 220
+
+/** Rows composed within this window after the drawer opens get the staggered entrance; later scrolls do not. */
+private const val SESSION_ENTER_WINDOW_MS = 700L
+
 /** Conversation list body for Tab0 (grouped by last reply time). Session lines with subagents have an expand arrow at the end, and the subagents are listed indented below it. */
 @Composable
 private fun SessionListContent(
@@ -623,6 +630,8 @@ private fun SessionListContent(
             addAll(buildSessionGroups(unpinned, now))
         }
     }
+    // First frame of the list: rows composed inside the window below animate in, the rest appear at rest.
+    val entranceWindowStart = remember { SystemClock.elapsedRealtime() }
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize()
@@ -635,7 +644,23 @@ private fun SessionListContent(
                 key = { _, session -> session.id },
                 contentType = { _, _ -> "session" }
             ) { index, session ->
-                Column {
+                // Rows fade and rise in when the drawer fills, and glide to their new place when the
+                // list is reordered (pin, new chat, sub-agent expand).
+                Column(
+                    modifier = Modifier
+                        .animateItem(
+                            fadeInSpec = tween(SESSION_ROW_ANIM_MS, easing = FastOutSlowInEasing),
+                            fadeOutSpec = tween(140, easing = FastOutSlowInEasing),
+                            placementSpec = tween(SESSION_ROW_ANIM_MS, easing = FastOutSlowInEasing)
+                        )
+                        .then(
+                            itemEnterModifier(
+                                index = index,
+                                enabled = SystemClock.elapsedRealtime() - entranceWindowStart <
+                                    SESSION_ENTER_WINDOW_MS
+                            )
+                        )
+                ) {
                     val state = agentStates[session.id]
                     val isExecuting = state is AgentUIState.Loading || state is AgentUIState.Streaming
                     val subSessions = subSessionsByParent[session.id].orEmpty()

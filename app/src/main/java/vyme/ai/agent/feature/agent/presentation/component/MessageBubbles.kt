@@ -82,12 +82,10 @@ import vyme.ai.agent.feature.agent.presentation.AgentUIMessage
 import vyme.ai.agent.feature.agent.presentation.hasVisibleContent
 import vyme.ai.agent.feature.agent.presentation.MessageRole
 import compose.icons.FeatherIcons
-import compose.icons.feathericons.Check
 import compose.icons.feathericons.ChevronDown
 import compose.icons.feathericons.ChevronRight
 import compose.icons.feathericons.ChevronUp
 import compose.icons.feathericons.Clock
-import compose.icons.feathericons.Copy
 import compose.icons.feathericons.Database
 import compose.icons.feathericons.MoreHorizontal
 import compose.icons.feathericons.RotateCcw
@@ -455,9 +453,10 @@ internal fun AgentMessageItem(
                             emitted = true
                         }
                         val copyButton: @Composable () -> Unit = {
-                            MessageActionIconButton(
-                                icon = if (copied) FeatherIcons.Check else FeatherIcons.Copy,
-                                contentDescription = if (copied) stringResource(R.string.chat_copied) else stringResource(R.string.chat_copy),
+                            // Same button as the code card header: the glyph morphs to a check, with the
+                            // standard icon-button ripple.
+                            ChatCopyIconButton(
+                                copied = copied,
                                 tint = iconTint,
                                 onClick = {
                                     copyScope.launch {

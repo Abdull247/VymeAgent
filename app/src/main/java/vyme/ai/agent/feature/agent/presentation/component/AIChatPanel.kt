@@ -1702,7 +1702,7 @@ fun AIChatPanel(
                             bottom = with(LocalDensity.current) { inputBarReservePx.toDp() }
                         )
                     ) {
-                        itemsIndexed(chatItems, key = { _, item -> item.key }, contentType = { _, item -> item.contentType }) { _, item ->
+                        itemsIndexed(chatItems, key = { _, item -> item.key }, contentType = { _, item -> item.contentType }) { index, item ->
                             // Fade + slide entries in and animate the placement of the rest, so a new tool/step lands
                             // smoothly instead of snapping the list to its new height.
                             Box(
@@ -1712,6 +1712,14 @@ fun AIChatPanel(
                                         fadeInSpec = tween(CHAT_ITEM_ANIM_MS, easing = FastOutSlowInEasing),
                                         fadeOutSpec = tween(160, easing = FastOutSlowInEasing),
                                         placementSpec = tween(CHAT_ITEM_ANIM_MS, easing = FastOutSlowInEasing)
+                                    )
+                                    // Rise in with the fade while the transcript fills.
+                                    .then(
+                                        itemEnterModifier(
+                                            index = index,
+                                            staggerMs = 18,
+                                            durationMs = 200
+                                        )
                                     )
                             ) {
                                 RenderChatItem(item)
