@@ -183,7 +183,7 @@ class PersonalMemoryRepository @Inject constructor(
                 key = key,
                 value = clean,
                 source = source.storageKey,
-                confidence = confidenceOf(source),
+                confidence = confidenceOf(source).toDouble(),
                 sessionId = sessionId,
                 createdAt = now,
                 updatedAt = now
@@ -192,7 +192,7 @@ class PersonalMemoryRepository @Inject constructor(
             existing.copy(
                 value = clean,
                 source = source.storageKey,
-                confidence = maxOf(existing.confidence, confidenceOf(source)),
+                confidence = maxOf(existing.confidence, confidenceOf(source).toDouble()),
                 sessionId = sessionId ?: existing.sessionId,
                 updatedAt = now
             )

@@ -12,6 +12,27 @@ data class OnboardingChoice(
     @param:StringRes val labelRes: Int
 )
 
+// Top level: enum entry constructors cannot read their own companion object.
+private val INTEREST_CHOICES = listOf(
+    OnboardingChoice("Technology", R.string.memory_onboarding_choice_technology),
+    OnboardingChoice("Programming", R.string.memory_onboarding_choice_programming),
+    OnboardingChoice("Music", R.string.memory_onboarding_choice_music),
+    OnboardingChoice("Movies & TV", R.string.memory_onboarding_choice_movies),
+    OnboardingChoice("Gaming", R.string.memory_onboarding_choice_gaming),
+    OnboardingChoice("Science", R.string.memory_onboarding_choice_science),
+    OnboardingChoice("Design", R.string.memory_onboarding_choice_design),
+    OnboardingChoice("Reading", R.string.memory_onboarding_choice_reading),
+    OnboardingChoice("Sports", R.string.memory_onboarding_choice_sports),
+    OnboardingChoice("Business", R.string.memory_onboarding_choice_business),
+    OnboardingChoice("Creativity", R.string.memory_onboarding_choice_creativity)
+)
+
+private val STYLE_CHOICES = listOf(
+    OnboardingChoice("short, direct answers", R.string.memory_onboarding_choice_concise),
+    OnboardingChoice("balanced answers", R.string.memory_onboarding_choice_balanced),
+    OnboardingChoice("long, detailed answers", R.string.memory_onboarding_choice_detailed)
+)
+
 /**
  * The first-launch conversation. Order is the sequence; ids are persisted, so adding a question in
  * the middle of the list is safe for users who are halfway through an older sequence.
@@ -70,26 +91,6 @@ enum class PersonalOnboardingQuestion(
             raw?.let { id -> entries.firstOrNull { it.id == id } }
 
         val first: PersonalOnboardingQuestion get() = entries.first()
-
-        private val INTEREST_CHOICES = listOf(
-            OnboardingChoice("Technology", R.string.memory_onboarding_choice_technology),
-            OnboardingChoice("Programming", R.string.memory_onboarding_choice_programming),
-            OnboardingChoice("Music", R.string.memory_onboarding_choice_music),
-            OnboardingChoice("Movies & TV", R.string.memory_onboarding_choice_movies),
-            OnboardingChoice("Gaming", R.string.memory_onboarding_choice_gaming),
-            OnboardingChoice("Science", R.string.memory_onboarding_choice_science),
-            OnboardingChoice("Design", R.string.memory_onboarding_choice_design),
-            OnboardingChoice("Reading", R.string.memory_onboarding_choice_reading),
-            OnboardingChoice("Sports", R.string.memory_onboarding_choice_sports),
-            OnboardingChoice("Business", R.string.memory_onboarding_choice_business),
-            OnboardingChoice("Creativity", R.string.memory_onboarding_choice_creativity)
-        )
-
-        private val STYLE_CHOICES = listOf(
-            OnboardingChoice("short, direct answers", R.string.memory_onboarding_choice_concise),
-            OnboardingChoice("balanced answers", R.string.memory_onboarding_choice_balanced),
-            OnboardingChoice("long, detailed answers", R.string.memory_onboarding_choice_detailed)
-        )
     }
 }
 

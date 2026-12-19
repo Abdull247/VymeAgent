@@ -9,6 +9,7 @@ import vyme.ai.agent.feature.agent.data.local.dao.ChatSessionDao
 import vyme.ai.agent.feature.agent.data.local.dao.CheckpointDao
 import vyme.ai.agent.feature.agent.data.local.dao.LlmCallRecordDao
 import vyme.ai.agent.feature.agent.data.local.dao.PersonalMemoryDao
+import vyme.ai.agent.feature.agent.domain.memory.personal.PersonalMemoryRepository
 import vyme.ai.agent.feature.agent.data.local.dao.TodoItemDao
 import vyme.ai.agent.feature.settings.data.local.dao.AIProviderDao
 import vyme.ai.agent.feature.settings.domain.repository.AIProviderRepository
@@ -460,7 +461,8 @@ object AgentModule {
         keyRotator: ProviderKeyRotator,
         agentNotificationCenter: AgentNotificationCenter,
         eventInjector: AgentEventInjector,
-        fileAccess: FileAccessProvider
+        fileAccess: FileAccessProvider,
+        personalMemoryRepository: PersonalMemoryRepository
     ): AgentWorkflow {
         return StatefulAgentWorkflow(
             toolRegistry,
@@ -488,7 +490,8 @@ object AgentModule {
             keyRotator,
             agentNotificationCenter,
             eventInjector,
-            fileAccess
+            fileAccess,
+            personalMemoryRepository
         )
     }
 }
