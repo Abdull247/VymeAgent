@@ -1,6 +1,10 @@
 package vyme.ai.agent.feature.agent.presentation.component
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -69,7 +73,7 @@ import vyme.ai.agent.feature.agent.domain.provider.RetryErrorInfo
 import vyme.ai.agent.feature.agent.domain.provider.RetryErrorKind
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.AlertCircle
-import vyme.ai.agent.core.ui.ExpandableChevronIcon
+import compose.icons.feathericons.ChevronUp
 import compose.icons.feathericons.Clock
 import compose.icons.feathericons.Key
 import kotlinx.coroutines.delay
@@ -746,7 +750,27 @@ internal fun ReasoningBubble(
                 .clickable { toggleExpanded(!expanded) },
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ThinkingGlyph(tint = Brand.IconGray, iconSize = 16.dp)
+            // One small glyph carries the whole affordance: a slim brain while the thought is folded,
+            // the collapse chevron once the text is open. The swap cross-fades so the row never jumps.
+            AnimatedContent(
+                targetState = expanded,
+                transitionSpec = {
+                    (fadeIn(tween(160)) + scaleIn(initialScale = 0.75f)) togetherWith
+                        (fadeOut(tween(120)) + scaleOut(targetScale = 0.75f))
+                },
+                label = "reasoningGlyph"
+            ) { open ->
+                if (open) {
+                    Icon(
+                        imageVector = FeatherIcons.ChevronUp,
+                        contentDescription = stringResource(R.string.common_collapse),
+                        tint = Brand.IconGray,
+                        modifier = Modifier.size(ChatStyle.rowIconSize)
+                    )
+                } else {
+                    ThinkingGlyph(tint = Brand.IconGray, iconSize = ChatStyle.rowIconSize)
+                }
+            }
             Spacer(Modifier.width(Spacing.sm))
             Text(
                 text = label,
@@ -755,21 +779,16 @@ internal fun ReasoningBubble(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(Modifier.width(Spacing.xs))
-            ExpandableChevronIcon(
-                expanded = expanded,
-                contentDescription = if (expanded) stringResource(R.string.common_collapse) else stringResource(R.string.common_expand),
-                tint = Brand.IconGray,
-                size = 18.dp
-            )
         }
         AnimatedVisibility(
             visible = expanded,
             enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
             exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
         ) {
-            Column {
-                Spacer(Modifier.height(Spacing.sm))
+            // Indent the open text so it sits clearly under the thought row, the same way the expanded
+            // content of a tool group is inset from its header.
+            Column(modifier = Modifier.padding(start = Spacing.md)) {
+                Spacer(Modifier.height(Spacing.xs))
                 val scrollState = rememberScrollState()
                 val fadeColor = MaterialTheme.colorScheme.background
                 Box(

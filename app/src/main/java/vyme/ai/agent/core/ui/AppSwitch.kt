@@ -56,8 +56,12 @@ fun AppSwitch(
         label = "switchTrackColor"
     )
 
-    // Slider color
-    val thumbColor = if (isLight) Color.White else Color(0xFFF8FAFC)
+    // Slider color: the check state gets the deep navy thumb, so "on" reads the same on every page.
+    val thumbColor = when {
+        checked -> Color(0xFF1B2D41)
+        isLight -> Color.White
+        else -> Color(0xFFF8FAFC)
+    }
 
     // Slider displacement (track width 42dp, padding 2dp, slider 20dp, displacement range 2dp -> 20dp)
     val thumbOffset by animateDpAsState(

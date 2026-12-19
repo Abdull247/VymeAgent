@@ -37,8 +37,9 @@ internal fun snippetHighlightColors(): SnippetHighlightColors {
     val semantic = MaterialTheme.semanticColors
     return SnippetHighlightColors(
         base = MaterialTheme.colorScheme.onSurface,
-        code = MaterialTheme.colorScheme.primary,
-        codeBackground = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+        // Same pair as the markdown inline code chip, so a snippet and a chat reply look the same.
+        code = Color(0xFF6AABF1),
+        codeBackground = Color(0xFF2A2A2A),
         path = Brand.Tool,
         string = MaterialTheme.colorScheme.tertiary,
         add = semantic.diffAdd,

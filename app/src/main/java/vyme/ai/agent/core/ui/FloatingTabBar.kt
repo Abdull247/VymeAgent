@@ -69,6 +69,10 @@ data class FloatingTabItem(
     val label: String
 )
 
+/** Selected tab chip: deep navy plate with a light label, readable on the glass bar in both themes. */
+private val TabSelectedBackground = Color(0xFF1B2D41)
+private val TabSelectedForeground = Color(0xFFEAF1F8)
+
 /**
  * Bottom suspended liquid glass Tab bar (PagerState linkage version):
  * - When sliding the page main body, the bottom bar indicator moves synchronously with the hand at 100% millisecond level;
@@ -96,7 +100,6 @@ fun FloatingTabBar(
     val surfaceColor = colorScheme.surface
     val surfaceVariantColor = colorScheme.surfaceVariant
     val outlineVariantColor = colorScheme.outlineVariant
-    val primaryContainerColor = colorScheme.primaryContainer
     val cardSurfaceColor = MaterialTheme.semanticColors.cardSurface
     val mutedSurfaceColor = MaterialTheme.semanticColors.mutedSurface
     val pageBackgroundColor = MaterialTheme.semanticColors.pageBackground
@@ -234,24 +237,19 @@ fun FloatingTabBar(
 
             if (tabWidth > 0f) {
                 val indicatorWidthDp = with(density) { tabWidth.toDp() }
-                val indicatorBrush = remember(isLight, primaryContainerColor) {
-                    if (isLight) {
-                        Brush.verticalGradient(
-                            listOf(primaryContainerColor.copy(alpha = 0.95f), primaryContainerColor.copy(alpha = 0.85f))
-                        )
-                    } else {
-                        Brush.verticalGradient(
-                            listOf(primaryContainerColor.copy(alpha = 0.90f), primaryContainerColor.copy(alpha = 0.72f))
-                        )
-                    }
+                // The chip is as tall as the tab itself, so the glass bar keeps the same gap above and below it.
+                val indicatorHeightDp = with(density) {
+                    (tabBounds.values.firstOrNull()?.height ?: 0f).toDp()
+                }
+                val indicatorBrush = remember {
+                    Brush.verticalGradient(
+                        listOf(TabSelectedBackground, TabSelectedBackground.copy(alpha = 0.94f))
+                    )
                 }
 
-                val indicatorBorderBrush = remember(isLight, primaryContainerColor) {
+                val indicatorBorderBrush = remember {
                     Brush.verticalGradient(
-                        listOf(
-                            if (isLight) Color.Black.copy(alpha = 0.08f) else primaryContainerColor.copy(alpha = 0.35f),
-                            if (isLight) Color.Black.copy(alpha = 0.02f) else primaryContainerColor.copy(alpha = 0.08f)
-                        )
+                        listOf(Color.White.copy(alpha = 0.12f), Color.White.copy(alpha = 0.02f))
                     )
                 }
 
@@ -264,7 +262,7 @@ fun FloatingTabBar(
                             scaleY = (2f - stretchScaleX).coerceIn(0.94f, 1f)
                         }
                         .width(indicatorWidthDp)
-                        .height(44.dp)
+                        .height(indicatorHeightDp)
                         .shadow(
                             elevation = 2.dp,
                             shape = RoundedCornerShape(Radius.pill),
@@ -293,7 +291,7 @@ fun FloatingTabBar(
                     )
 
                     val fgColor by animateColorAsState(
-                        targetValue = if (isSelected) MaterialTheme.colorScheme.primary
+                        targetValue = if (isSelected) TabSelectedForeground
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
                         label = "tab-fg-color"
@@ -380,7 +378,6 @@ fun FloatingTabBar(
     val surfaceColor = colorScheme.surface
     val surfaceVariantColor = colorScheme.surfaceVariant
     val outlineVariantColor = colorScheme.outlineVariant
-    val primaryContainerColor = colorScheme.primaryContainer
     val cardSurfaceColor = MaterialTheme.semanticColors.cardSurface
     val mutedSurfaceColor = MaterialTheme.semanticColors.mutedSurface
     val pageBackgroundColor = MaterialTheme.semanticColors.pageBackground
@@ -499,24 +496,19 @@ fun FloatingTabBar(
 
             if (tabWidth > 0f) {
                 val indicatorWidthDp = with(density) { tabWidth.toDp() }
-                val indicatorBrush = remember(isLight, primaryContainerColor) {
-                    if (isLight) {
-                        Brush.verticalGradient(
-                            listOf(primaryContainerColor.copy(alpha = 0.95f), primaryContainerColor.copy(alpha = 0.85f))
-                        )
-                    } else {
-                        Brush.verticalGradient(
-                            listOf(primaryContainerColor.copy(alpha = 0.90f), primaryContainerColor.copy(alpha = 0.72f))
-                        )
-                    }
+                // The chip is as tall as the tab itself, so the glass bar keeps the same gap above and below it.
+                val indicatorHeightDp = with(density) {
+                    (tabBounds.values.firstOrNull()?.height ?: 0f).toDp()
+                }
+                val indicatorBrush = remember {
+                    Brush.verticalGradient(
+                        listOf(TabSelectedBackground, TabSelectedBackground.copy(alpha = 0.94f))
+                    )
                 }
 
-                val indicatorBorderBrush = remember(isLight, primaryContainerColor) {
+                val indicatorBorderBrush = remember {
                     Brush.verticalGradient(
-                        listOf(
-                            if (isLight) Color.Black.copy(alpha = 0.08f) else primaryContainerColor.copy(alpha = 0.35f),
-                            if (isLight) Color.Black.copy(alpha = 0.02f) else primaryContainerColor.copy(alpha = 0.08f)
-                        )
+                        listOf(Color.White.copy(alpha = 0.12f), Color.White.copy(alpha = 0.02f))
                     )
                 }
 
@@ -529,7 +521,7 @@ fun FloatingTabBar(
                             scaleY = if (isDragging) 0.98f else (2f - stretchScale.value).coerceIn(0.95f, 1f)
                         }
                         .width(indicatorWidthDp)
-                        .height(44.dp)
+                        .height(indicatorHeightDp)
                         .shadow(
                             elevation = 2.dp,
                             shape = RoundedCornerShape(Radius.pill),
@@ -558,7 +550,7 @@ fun FloatingTabBar(
                     )
 
                     val fgColor by animateColorAsState(
-                        targetValue = if (isSelected) MaterialTheme.colorScheme.primary
+                        targetValue = if (isSelected) TabSelectedForeground
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
                         label = "tab-fg-color"

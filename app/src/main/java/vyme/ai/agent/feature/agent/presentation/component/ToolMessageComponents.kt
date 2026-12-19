@@ -18,6 +18,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -211,7 +212,16 @@ internal fun ToolMessageBody(
                 .fillMaxWidth()
                 .heightIn(min = ChatStyle.toolRowMinHeight)
                 .then(
-                    if (expandable) Modifier.clickable {
+                    // Code mode stays quiet: no ripple on a tool row, the chevron already shows the state.
+                    if (expandable) Modifier.clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClickLabel = if (effectiveExpanded) {
+                            stringResource(R.string.common_collapse_action)
+                        } else {
+                            stringResource(R.string.common_expand)
+                        }
+                    ) {
                         onExpandedChange?.invoke(!effectiveExpanded)
                         onToggle?.invoke()
                     } else Modifier
@@ -720,7 +730,10 @@ internal fun ToolCallGroupHeader(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = ChatStyle.toolRowMinHeight)
+            // No ripple here either: a code-mode tool list must stay visually quiet.
             .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
                 // Accessibility: Clicking this line will expand or collapse it, and you can pronounce it by reading the screen (the expanded state itself is expressed by the count text)
                 onClickLabel = stringResource(
                     if (expanded) R.string.common_collapse_action else R.string.common_expand

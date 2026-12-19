@@ -68,6 +68,10 @@ import kotlinx.coroutines.withContext
 // Built-in JetBrains Mono NL can be loaded with resources and run the system fallback, which can display subscript/superscript characters such as ₀-₉.
 private val CodeFontFamily = AppFonts.MonoCode
 
+/** Inline code chip: accent text on a flat dark plate, the same pair in light and dark themes. */
+private val InlineCodeText = Color(0xFF6AABF1)
+private val InlineCodeBackground = Color(0xFF2A2A2A)
+
 /** Base increment (characters) for streaming parsing throttling: scales up proportionally to text length (+1 per 256 words).
  *  The typewriter snapshot takes about 24ms per frame. When enunciating words at low speed, only a few words are missing in one batch (visually still word by word); when catching up at high speed, the maximum number of words in one batch is
  *  8+len/256 words (visually insensitive at the end of the long article), reducing the execution frequency of preprocess+parse to 1/3~1/10 of the original.*/
@@ -154,7 +158,8 @@ internal fun MarkdownContent(
     val mdColors = markdownColor(
         text = color,
         codeBackground = semantic.mutedSurface,
-        inlineCodeBackground = MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.22f else 0.12f),
+        // Inline code chip: fixed navy-grey plate with the accent text, in both themes.
+        inlineCodeBackground = InlineCodeBackground,
         dividerColor = semantic.subtleBorder,
         tableBackground = semantic.mutedSurface,
     )
@@ -176,7 +181,7 @@ internal fun MarkdownContent(
         h6 = (if (compact) typography.bodySmall else typography.bodyMedium).copy(fontFamily = AppFonts.Interface, fontWeight = FontWeight.Medium, color = color),
         paragraph = body.copy(color = color, lineHeight = bodyLineHeight),
         code = TextStyle(fontFamily = CodeFontFamily, fontSize = codeSize, color = MaterialTheme.colorScheme.onSurface),
-        inlineCode = TextStyle(fontFamily = CodeFontFamily, color = MaterialTheme.colorScheme.onSurface),
+        inlineCode = TextStyle(fontFamily = CodeFontFamily, color = InlineCodeText),
         ordered = body.copy(color = color, lineHeight = bodyLineHeight),
         bullet = body.copy(color = color, lineHeight = bodyLineHeight),
         table = typography.bodySmall.copy(color = color, fontFamily = AppFonts.Interface),

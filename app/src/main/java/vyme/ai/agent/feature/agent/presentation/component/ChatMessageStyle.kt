@@ -88,8 +88,8 @@ internal object ChatStyle {
     val cardShape = RoundedCornerShape(cardCorner)
     val panelShape = RoundedCornerShape(panelCorner)
 
-    /** Minimum height of the tool row: ensure that the fingertips can be clicked and the layout is compact and not loose. */
-    val toolRowMinHeight = 48.dp
+    /** Minimum height of the tool row: slim rows, the whole line is still easy to hit. */
+    val toolRowMinHeight = 40.dp
 
     /** Code card head height. */
     val codeHeaderHeight = 36.dp
