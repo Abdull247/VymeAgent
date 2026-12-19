@@ -86,5 +86,10 @@ data class AgentContext(
      * Custom subagent definition bound to this session; non-empty means this is a subagent session running as defined.
      * System prompts and toolsets are assembled according to their configuration (see [vyme.ai.agent.feature.agent.domain.prompt.SystemPromptProvider]).
      */
-    val agentDefinition: AgentDefinition? = null
+    val agentDefinition: AgentDefinition? = null,
+    /**
+     * Personal memory block for this request (see [vyme.ai.agent.feature.agent.domain.memory.personal.PersonalMemoryRepository]).
+     * Filled by the workflow before the prompt is built; empty means nothing is known yet.
+     */
+    val personalMemory: String = ""
 )

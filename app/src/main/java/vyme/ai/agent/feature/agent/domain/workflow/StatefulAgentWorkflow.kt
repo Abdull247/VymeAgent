@@ -8,6 +8,7 @@ import vyme.ai.agent.feature.agent.data.local.entity.LlmCallRecordEntity
 import vyme.ai.agent.feature.agent.data.remote.anthropic.AnthropicApi
 import vyme.ai.agent.feature.agent.data.remote.gemini.GeminiApi
 import vyme.ai.agent.feature.agent.data.remote.openai.OpenAIApi
+import vyme.ai.agent.feature.agent.domain.memory.personal.PersonalMemoryRepository
 import vyme.ai.agent.feature.agent.domain.model.AgentContext
 import vyme.ai.agent.feature.agent.domain.model.AgentImage
 import vyme.ai.agent.feature.agent.domain.model.AgentMessage
@@ -118,7 +119,8 @@ class StatefulAgentWorkflow @Inject constructor(
     private val keyRotator: ProviderKeyRotator,
     private val agentNotificationCenter: AgentNotificationCenter,
     private val eventInjector: AgentEventInjector,
-    private val fileAccess: FileAccessProvider
+    private val fileAccess: FileAccessProvider,
+    private val personalMemoryRepository: PersonalMemoryRepository
 ) : AgentWorkflow {
 
     /**
@@ -522,6 +524,14 @@ This Chat-mode turn has used all ${ChatModeLimits.MAX_TOOL_CALLS_PER_TURN} tool 
         // The prompt words for building the system will scan the Skill/Rules/Memory directory. In the real machine ROOT channel, these files are read and written through
         // `su -c` Subprocess + Process.waitFor() is completed, which belongs to blocking IO and must be switched to the IO thread;
         // Otherwise, the main thread will be stuck by waitFor() until ANR and the process is killed by the system (shown as a crash).
+        // Personal memory is read here, on IO, and travels inside the context: the prompt stays a
+        // pure function and no memory operation shows up in the conversation.
+        currentContext = withContext(Dispatchers.IO) {
+            currentContext.copy(personalMemory = personalMemoryRepository.contextBlock(userRequest))
+        }
+        // Learn from this turn in the background; the answer never waits for it and nothing is
+        // added to the chat. Only user text is read, never assistant output.
+        personalMemoryRepository.observeUserMessage(userRequest, currentContext.sessionId)
         val systemPrompt = withContext(Dispatchers.IO) { promptProvider.build(currentContext) }
         val aiProvider = getEffectiveProvider(currentContext.sessionId)
         // After compression fails, compression will not be attempted again in this round (within this user request) to avoid wasting every LLM call.

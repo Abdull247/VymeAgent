@@ -8,6 +8,7 @@ import vyme.ai.agent.feature.agent.data.local.dao.AgentMessageDao
 import vyme.ai.agent.feature.agent.data.local.dao.ChatSessionDao
 import vyme.ai.agent.feature.agent.data.local.dao.CheckpointDao
 import vyme.ai.agent.feature.agent.data.local.dao.LlmCallRecordDao
+import vyme.ai.agent.feature.agent.data.local.dao.PersonalMemoryDao
 import vyme.ai.agent.feature.agent.data.local.dao.TodoItemDao
 import vyme.ai.agent.feature.settings.data.local.dao.AIProviderDao
 import vyme.ai.agent.feature.settings.domain.repository.AIProviderRepository
@@ -165,6 +166,12 @@ object AgentModule {
     @Singleton
     fun provideTodoItemDao(database: AgentDatabase): TodoItemDao {
         return database.todoItemDao()
+    }
+
+    @Provides
+    @Singleton
+    fun providePersonalMemoryDao(database: AgentDatabase): PersonalMemoryDao {
+        return database.personalMemoryDao()
     }
 
     @Provides

@@ -2053,4 +2053,30 @@
     <string name="theme_preset_charcoal">Charcoal</string>
     <string name="chat_show_more">Show more</string>
     <string name="chat_show_less">Show less</string>
+
+    <!-- Conversational profile onboarding (first launch, empty chat) -->
+    <string name="memory_onboarding_q_name">Hey… what should I call you?</string>
+    <string name="memory_onboarding_q_name_hint">Your name</string>
+    <string name="memory_onboarding_q_interests">Nice to meet you, %1$s! What are you into?</string>
+    <string name="memory_onboarding_name_fallback">stranger</string>
+    <string name="memory_onboarding_q_focus">What are you hoping we\'ll work on together?</string>
+    <string name="memory_onboarding_q_focus_hint">A project, a goal, anything</string>
+    <string name="memory_onboarding_q_style">How do you like explanations?</string>
+    <string name="memory_onboarding_q_extras">Anything else I should know?</string>
+    <string name="memory_onboarding_q_extras_hint">In your own words</string>
+    <string name="memory_onboarding_skip">Skip</string>
+    <string name="memory_onboarding_choice_technology">Technology</string>
+    <string name="memory_onboarding_choice_programming">Programming</string>
+    <string name="memory_onboarding_choice_music">Music</string>
+    <string name="memory_onboarding_choice_movies">Movies &amp; TV</string>
+    <string name="memory_onboarding_choice_gaming">Gaming</string>
+    <string name="memory_onboarding_choice_science">Science</string>
+    <string name="memory_onboarding_choice_design">Design</string>
+    <string name="memory_onboarding_choice_reading">Reading</string>
+    <string name="memory_onboarding_choice_sports">Sports</string>
+    <string name="memory_onboarding_choice_business">Business</string>
+    <string name="memory_onboarding_choice_creativity">Creativity</string>
+    <string name="memory_onboarding_choice_concise">Just the point</string>
+    <string name="memory_onboarding_choice_balanced">Balanced</string>
+    <string name="memory_onboarding_choice_detailed">Go deep</string>
 </resources>

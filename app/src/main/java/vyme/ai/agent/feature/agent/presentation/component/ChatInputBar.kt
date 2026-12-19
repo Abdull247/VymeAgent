@@ -223,9 +223,17 @@ internal fun ChatInputBar(
     forceExpanded: Boolean = false,
     onSelectModelInOnboarding: (() -> Unit)? = null,
     onModelSheetDismiss: (() -> Unit)? = null,
+    /** Replaces the idle placeholder, e.g. with the current onboarding question. */
+    placeholder: String? = null,
+    /** Swaps the text field and the composer tools for [selectionSlot] (onboarding chips). */
+    selectionMode: Boolean = false,
+    /** Content shown in place of the text field when [selectionMode] is true. */
+    selectionSlot: (@Composable () -> Unit)? = null,
+    /** Enables the send button without text: the user picked chips instead of typing. */
+    selectionSendEnabled: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val hasContent = value.isNotBlank() || pendingAttachments.isNotEmpty()
+    val hasContent = value.isNotBlank() || pendingAttachments.isNotEmpty() || selectionSendEnabled
     val canSend = hasContent
     var showPlusMenu by remember { mutableStateOf(false) }
     var showWorkspacePicker by remember { mutableStateOf(false) }
@@ -479,6 +487,11 @@ internal fun ChatInputBar(
                 )
 
                 Box(modifier = Modifier.fillMaxWidth()) {
+                    if (selectionMode) {
+                        // Onboarding choice question: chips take the place of the field, the send
+                        // button below stays exactly where it always is.
+                        selectionSlot?.invoke()
+                    } else {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -523,7 +536,9 @@ internal fun ChatInputBar(
                                 ) {
                                     if (inputFieldValue.text.isEmpty()) {
                                         Text(
-                                            stringResource(if (isBusy) R.string.chat_queue_hint else R.string.chat_input_placeholder),
+                                            placeholder ?: stringResource(
+                                                if (isBusy) R.string.chat_queue_hint else R.string.chat_input_placeholder
+                                            ),
                                             style = inputTextStyle.copy(fontStyle = FontStyle.Italic),
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 1,
@@ -549,6 +564,7 @@ internal fun ChatInputBar(
                             }
                         }
                     }
+                    }
 
                     Row(
                         modifier = Modifier
@@ -557,6 +573,7 @@ internal fun ChatInputBar(
                             .height(INPUT_BAR_SLOT),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        if (!selectionMode) {
                         Box(modifier = Modifier.size(INPUT_BAR_SLOT), contentAlignment = Alignment.Center) {
                             PlusButton(onClick = { showPlusMenu = true })
                             if (showPlusMenu) {
@@ -574,9 +591,10 @@ internal fun ChatInputBar(
                                 )
                             }
                         }
+                        }
 
                         // Stays composed while hidden, so an open model sheet isn't torn down.
-                        RevealSlot(expand) {
+                        RevealSlot(if (selectionMode) 0f else expand) {
                             ModelIconButton(
                                 provider = activeProvider,
                                 providers = providers,
@@ -598,7 +616,7 @@ internal fun ChatInputBar(
                                     ?.let { ReasoningEffort.fromValues(it) }
                             }.orEmpty().ifEmpty { ReasoningEffort.entries }
                         }
-                        RevealSlot(expand) {
+                        RevealSlot(if (selectionMode) 0f else expand) {
                             ReasoningEffortSelector(
                                 effort = reasoningEffort,
                                 availableEfforts = availableEfforts,

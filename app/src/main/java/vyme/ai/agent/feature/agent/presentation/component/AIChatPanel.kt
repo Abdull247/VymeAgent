@@ -52,6 +52,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.animation.Crossfade
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -82,6 +83,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import vyme.ai.agent.R
 import vyme.ai.agent.core.theme.Spacing
@@ -95,7 +97,10 @@ import vyme.ai.agent.feature.agent.presentation.AgentUIMessage
 import vyme.ai.agent.feature.agent.presentation.AgentUIState
 import vyme.ai.agent.feature.agent.presentation.AIAgentViewModel
 import vyme.ai.agent.feature.agent.presentation.MessageRole
+import vyme.ai.agent.feature.agent.presentation.PersonalProfileViewModel
 import vyme.ai.agent.feature.agent.presentation.QueuedRequest
+import vyme.ai.agent.feature.agent.domain.memory.personal.OnboardingAnswerStyle
+import vyme.ai.agent.feature.agent.domain.memory.personal.PersonalOnboardingState
 import vyme.ai.agent.feature.agent.presentation.hasVisibleContent
 import vyme.ai.agent.feature.onboarding.domain.OnboardingStep
 import vyme.ai.agent.feature.onboarding.presentation.onboardingTarget
@@ -632,6 +637,7 @@ fun AIChatPanel(
     onboardingStep: OnboardingStep? = null,
     onSelectModelInOnboarding: (() -> Unit)? = null,
     onDismissModelSheetInOnboarding: (() -> Unit)? = null,
+    profileViewModel: PersonalProfileViewModel = hiltViewModel(),
     modifier: Modifier = Modifier
 ) {
     val agentState by viewModel.agentState.collectAsStateWithLifecycle()
@@ -719,6 +725,10 @@ fun AIChatPanel(
     val projectRoot = currentWorkspace?.path ?: ""
     val currentMode by viewModel.currentSessionMode.collectAsStateWithLifecycle()
     val slashCommands by viewModel.slashCommands.collectAsStateWithLifecycle()
+    // First-launch profile onboarding: drives the empty state and the composer shape.
+    val profileOnboarding by profileViewModel.onboarding.collectAsStateWithLifecycle()
+    val profileChoices by profileViewModel.selectedChoices.collectAsStateWithLifecycle()
+    val profileQuestion = (profileOnboarding as? PersonalOnboardingState.Active)?.question
 
     var inputText by remember { mutableStateOf("") }
     val inputDraft by viewModel.inputDraft.collectAsStateWithLifecycle()
@@ -1257,8 +1267,22 @@ fun AIChatPanel(
     }
 
     val sendMessage: () -> Unit = {
+        val onboardingQuestion = profileQuestion
         val text = inputText.trim()
-        if (text.isNotEmpty() || pendingAttachments.isNotEmpty()) {
+        if (onboardingQuestion != null) {
+            // The empty-chat composer is answering the onboarding, not starting a chat.
+            scope.launch {
+                val advanced = if (onboardingQuestion.answerStyle == OnboardingAnswerStyle.CHOICE) {
+                    profileViewModel.submitChoices()
+                } else {
+                    profileViewModel.submitText(text)
+                }
+                if (advanced) {
+                    inputText = ""
+                    viewModel.clearInputDraft()
+                }
+            }
+        } else if (text.isNotEmpty() || pendingAttachments.isNotEmpty()) {
             val attachments = pendingAttachments
             val modelSupportsVision = activeModelMetadata?.supportsVision == true
             val promptAttachments = if (modelSupportsVision) attachments.filterNot { it.isImage } else attachments
@@ -1555,10 +1579,42 @@ fun AIChatPanel(
                         }
                     }
                 } else if (messages.isEmpty()) {
-                    WelcomeState(
-                        bottomReserve = with(LocalDensity.current) { inputBarReservePx.toDp() },
-                        modifier = Modifier.fillMaxSize()
-                    )
+                    // 0 = profile not read yet, 1 = onboarding, 2 = normal welcome.
+                    val onboardingPhase = when (profileOnboarding) {
+                        is PersonalOnboardingState.Active -> 1
+                        PersonalOnboardingState.Unknown -> 0
+                        PersonalOnboardingState.Completed -> 2
+                    }
+                    // Hold the last question while it fades out into the normal welcome, so the
+                    // ending does not blink through an empty screen.
+                    val activeOnboarding = profileOnboarding as? PersonalOnboardingState.Active
+                    var lastOnboarding by remember { mutableStateOf(activeOnboarding) }
+                    if (activeOnboarding != null) lastOnboarding = activeOnboarding
+
+                    Crossfade(
+                        targetState = onboardingPhase,
+                        animationSpec = tween(320),
+                        modifier = Modifier.fillMaxSize(),
+                        label = "personal-onboarding"
+                    ) { phase ->
+                        when (phase) {
+                            1 -> lastOnboarding?.let { onboarding ->
+                                PersonalOnboardingWelcome(
+                                    state = onboarding,
+                                    bottomReserve = with(LocalDensity.current) { inputBarReservePx.toDp() },
+                                    onSkip = { scope.launch { profileViewModel.skip() } },
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                            2 -> WelcomeState(
+                                bottomReserve = with(LocalDensity.current) { inputBarReservePx.toDp() },
+                                modifier = Modifier.fillMaxSize()
+                            )
+                            // A stored profile is read in milliseconds: keep the screen empty
+                            // instead of flashing "Say hello" right before the first question.
+                            else -> Unit
+                        }
+                    }
                 } else {
                     LazyColumn(
                         state = listState,
@@ -1978,9 +2034,25 @@ fun AIChatPanel(
                 isScrolling = listState.isScrollInProgress,
                 onBarTopInWindowPx = { inputBarTopInWindowPx = it },
                 forceOpenModelSheet = onboardingStep == OnboardingStep.SIMULATE_CHOOSE_MODEL,
-                forceExpanded = onboardingStep != null,
+                forceExpanded = onboardingStep != null || profileQuestion != null,
                 onSelectModelInOnboarding = onSelectModelInOnboarding,
                 onModelSheetDismiss = onDismissModelSheetInOnboarding,
+                placeholder = profileQuestion
+                    ?.takeIf { it.answerStyle == OnboardingAnswerStyle.TEXT && it.placeholderRes != 0 }
+                    ?.let { stringResource(it.placeholderRes) },
+                selectionMode = profileQuestion?.answerStyle == OnboardingAnswerStyle.CHOICE,
+                selectionSlot = {
+                    val question = profileQuestion
+                    if (question != null) {
+                        PersonalOnboardingChoices(
+                            question = question,
+                            selected = profileChoices,
+                            onToggle = profileViewModel::toggleChoice
+                        )
+                    }
+                },
+                selectionSendEnabled = profileQuestion?.answerStyle == OnboardingAnswerStyle.CHOICE &&
+                    profileChoices.isNotEmpty(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .onboardingTarget(OnboardingStep.SEND_MESSAGE)
