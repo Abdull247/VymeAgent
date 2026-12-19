@@ -28,6 +28,8 @@ import vyme.ai.agent.feature.agent.data.local.dao.ChatSessionDao
 import vyme.ai.agent.feature.agent.data.local.dao.LlmCallRecordDao
 import vyme.ai.agent.feature.agent.data.local.dao.TodoItemDao
 import vyme.ai.agent.feature.agent.domain.model.TodoItem
+import vyme.ai.agent.feature.agent.domain.memory.personal.PersonalMemoryRepository
+import vyme.ai.agent.feature.agent.domain.memory.personal.PersonalOnboardingState
 import vyme.ai.agent.feature.agent.data.local.entity.ChatSessionEntity
 import vyme.ai.agent.feature.agent.domain.container.ContainerInitState
 import vyme.ai.agent.feature.agent.domain.container.LinuxContainerEngine
@@ -164,6 +166,7 @@ class AIAgentViewModel @Inject constructor(
     private val rootNetworkGuard: RootNetworkGuard,
     private val remoteEnvironmentSettings: vyme.ai.agent.feature.settings.data.repository.RemoteEnvironmentSettingsRepository,
     private val workspaceEnvironmentRepository: vyme.ai.agent.feature.workspace.data.repository.WorkspaceEnvironmentRepository,
+    private val personalMemoryRepository: PersonalMemoryRepository,
     @param:ApplicationContext private val context: Context
 ) : ViewModel(), SlashCommandContext {
 
@@ -1268,6 +1271,18 @@ class AIAgentViewModel @Inject constructor(
         // Cold start ending: The remaining "Executing" tool when the last process was killed is backfilled to "Interrupted". Execute in the background without blocking the first screen and session display.
         viewModelScope.launch(Dispatchers.IO) {
             sessionUseCase.initColdStartCleanup()
+        }
+
+        // First launch: after onboarding, pick the default sidebar mode from the picked interests
+        // (a technical user opens in Code). The pref is written at once, so a later manual switch wins.
+        viewModelScope.launch {
+            personalMemoryRepository.onboarding.collect { state ->
+                if (state !is PersonalOnboardingState.Completed) return@collect
+                if (appModePrefs.contains("app_mode")) return@collect
+                val guessed = AppMode.forInterests(personalMemoryRepository.interests())
+                appModePrefs.edit().putString("app_mode", guessed.name).apply()
+                _appMode.value = guessed
+            }
         }
 
         // Rescan skills when starting up and switching between workspaces (project-level skills change with the workspace), and refresh the `/` command menu.

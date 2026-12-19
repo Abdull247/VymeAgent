@@ -10,7 +10,17 @@ enum class AppMode {
     CODE;
 
     companion object {
+        /** Onboarding interests that point at a technical user, so Code mode fits better. */
+        private val TECHNICAL_INTERESTS = setOf("programming", "technology", "science")
+
         fun parse(name: String?, default: AppMode = CODE): AppMode =
             values().firstOrNull { it.name == name } ?: default
+
+        /**
+         * Guesses the mode from the onboarding interests: a picked technical interest opens Code,
+         * everything else stays in Chat. Empty list (skipped question) also stays in Chat.
+         */
+        fun forInterests(interests: Collection<String>): AppMode =
+            if (interests.any { it.trim().lowercase() in TECHNICAL_INTERESTS }) CODE else CHAT
     }
 }

@@ -237,6 +237,11 @@ class PersonalMemoryRepository @Inject constructor(
         FileLogger.w(TAG, "Personal memory read failed: ${error.message}", error)
     }.getOrDefault(emptyList())
 
+    /** Interest chips picked during onboarding (for example "Programming"), newest first. */
+    suspend fun interests(): List<String> = allMemories()
+        .filter { it.category == PersonalMemoryCategory.INTEREST }
+        .map { it.value }
+
     suspend fun delete(id: String) {
         runCatching { dao.delete(id) }
             .onFailure { FileLogger.w(TAG, "Failed to remove a memory: ${it.message}", it) }
