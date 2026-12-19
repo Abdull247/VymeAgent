@@ -1368,7 +1368,7 @@ fun AIChatPanel(
         val group = item.toolGroup
         val steps = item.stepEntries
         when {
-            header != null -> {
+            header != null -> Column(modifier = Modifier.fillMaxWidth()) {
                 TurnCollapseHeader(
                     running = header.running,
                     durationMs = header.endMessageId?.let { taskDurations[it] },

@@ -660,14 +660,15 @@ internal fun TurnCollapseHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = ChatStyle.toolRowMinHeight)
             .clickable(
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                indication = null,
                 onClickLabel = stringResource(
                     if (expanded) R.string.common_collapse_action else R.string.common_expand
                 ),
                 onClick = onToggle
             )
-            .padding(horizontal = Spacing.lg),
+            .padding(horizontal = Spacing.lg, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(

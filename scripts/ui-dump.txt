@@ -1,8 +1,8 @@
 # VymeAgent - chat screen UI source dump
 
 - Repository: VymeAgent (Android, Kotlin + Jetpack Compose)
-- Branch: main, commit: 53691d3
-- Generated: 2026-12-18 21:23 UTC
+- Branch: main, commit: ff92f25
+- Generated: 2026-12-19 06:50 UTC
 - All paths are relative to the repository root.
 
 ## How to read this dump
@@ -19,14 +19,14 @@ Follow Conventional Commits: `<type>(<scope>): <subject>`.
 ################################################################################
 # INDEX OF PART 1 FILES
 ################################################################################
-app/src/main/java/vyme/ai/agent/MainActivity.kt  (1356 lines)
+app/src/main/java/vyme/ai/agent/MainActivity.kt  (1360 lines)
 app/src/main/java/vyme/ai/agent/WorkbenchPane.kt  (98 lines)
-app/src/main/java/vyme/ai/agent/core/ui/splash/VymeSplashScreen.kt  (133 lines)
-app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/AIChatPanel.kt  (2074 lines)
+app/src/main/java/vyme/ai/agent/core/ui/splash/VymeSplashScreen.kt  (119 lines)
+app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/AIChatPanel.kt  (2241 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatHeaderComponents.kt  (321 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatInputBar.kt  (1293 lines)
-app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatDrawer.kt  (1200 lines)
-app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/MessageBubbles.kt  (880 lines)
+app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatDrawer.kt  (1211 lines)
+app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/MessageBubbles.kt  (885 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatMessageStyle.kt  (321 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/TodoDashboardBar.kt  (244 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ProviderDashboardBar.kt  (283 lines)
@@ -34,21 +34,21 @@ app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatPlusMen
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatToolsSheet.kt  (missing)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatSessionPicker.kt  (136 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatModelSheet.kt  (210 lines)
-app/src/main/java/vyme/ai/agent/feature/agent/presentation/AIAgentViewModel.kt  (2677 lines)
+app/src/main/java/vyme/ai/agent/feature/agent/presentation/AIAgentViewModel.kt  (2696 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/AgentUiModels.kt  (240 lines)
 app/src/main/java/vyme/ai/agent/core/ui/mascot/MascotFrames.kt  (69 lines)
 app/src/main/java/vyme/ai/agent/core/ui/mascot/MascotBeat.kt  (45 lines)
 app/src/main/java/vyme/ai/agent/core/ui/mascot/MascotAnimator.kt  (507 lines)
 app/src/main/java/vyme/ai/agent/core/ui/mascot/ShakeCurve.kt  (53 lines)
-app/src/main/java/vyme/ai/agent/core/ui/mascot/VymeMascot.kt  (239 lines)
-app/src/main/java/vyme/ai/agent/core/theme/AIEditorTheme.kt  (326 lines)
+app/src/main/java/vyme/ai/agent/core/ui/mascot/VymeMascot.kt  (247 lines)
+app/src/main/java/vyme/ai/agent/core/theme/AIEditorTheme.kt  (328 lines)
 app/src/main/java/vyme/ai/agent/core/theme/AppFonts.kt  (52 lines)
 app/src/main/java/vyme/ai/agent/core/ui/AppTextField.kt  (125 lines)
 app/src/main/java/vyme/ai/agent/core/ui/AppSwitch.kt  (102 lines)
 app/src/main/java/vyme/ai/agent/core/ui/AdaptiveModalBottomSheet.kt  (133 lines)
 app/src/main/java/vyme/ai/agent/core/ui/SwipeToDeleteRow.kt  (202 lines)
 app/src/main/java/vyme/ai/agent/core/ui/ImeInset.kt  (101 lines)
-app/src/main/res/values/strings.xml  (2060 lines)
+app/src/main/res/values/strings.xml  (2068 lines)
 app/src/main/res/values/styles.xml  (25 lines)
 app/src/main/res/values-night/styles.xml  (12 lines)
 app/src/main/res/drawable/splash_background.xml  (6 lines)
@@ -60,10 +60,11 @@ app/src/main/res/drawable/splash_background.xml  (6 lines)
 ################################################################################
 
 
-===== FILE: app/src/main/java/vyme/ai/agent/MainActivity.kt (1356 lines) =====
+===== FILE: app/src/main/java/vyme/ai/agent/MainActivity.kt (1360 lines) =====
 
 package vyme.ai.agent
 
+import vyme.ai.agent.feature.agent.domain.model.AppMode
 import vyme.ai.agent.feature.agent.presentation.component.FileBrowserDialog
 import android.content.ClipData
 import android.net.Uri
@@ -522,6 +523,7 @@ fun AppNavigation(
     }
 
     val sessions by agentViewModel.sessions.collectAsStateWithLifecycle()
+    val appMode by agentViewModel.appMode.collectAsStateWithLifecycle()
     val currentSessionId by agentViewModel.currentSessionId.collectAsStateWithLifecycle()
     val agentStates by agentViewModel.agentStates.collectAsStateWithLifecycle()
     val awaitingPermissionSessionIds by agentViewModel.awaitingPermissionSessionIds.collectAsStateWithLifecycle()
@@ -769,6 +771,8 @@ fun AppNavigation(
             onOpenEditor = { closeDrawer(); openFile("", 0, false) },
             onOpenGit = { closeDrawer(); openWorkbench(WorkbenchPaneKind.GIT) },
             onNewChat = { agentViewModel.newSession(); closeDrawer() },
+            appMode = appMode,
+            onAppModeChange = { agentViewModel.setAppMode(it) },
             sessions = sessions,
             currentSessionId = currentSessionId,
             agentStates = agentStates,
@@ -1524,7 +1528,7 @@ internal fun WorkbenchPaneContent(
 
 
 
-===== FILE: app/src/main/java/vyme/ai/agent/core/ui/splash/VymeSplashScreen.kt (133 lines) =====
+===== FILE: app/src/main/java/vyme/ai/agent/core/ui/splash/VymeSplashScreen.kt (119 lines) =====
 
 package vyme.ai.agent.core.ui.splash
 
@@ -1549,8 +1553,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -1615,31 +1617,19 @@ fun VymeSplashScreen(
             .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.Center,
     ) {
-        Box(
+        // No halo behind the mark: the logo sits directly on the page background, at the size of the mascot on
+        // the chat page (a touch larger here, because the launcher art carries its own safe-area padding).
+        Image(
+            painter = painterResource(R.mipmap.ic_launcher_foreground),
+            contentDescription = null,
             modifier = Modifier
-                .size(240.dp)
+                .size(176.dp)
                 .graphicsLayer {
                     alpha = logoAlpha
                     scaleX = logoScale
                     scaleY = logoScale
-                }
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.04f),
-                            Color.Transparent,
-                        ),
-                    )
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(
-                painter = painterResource(R.mipmap.ic_launcher_foreground),
-                contentDescription = null,
-                modifier = Modifier.size(132.dp),
-            )
-        }
+                },
+        )
 
         Column(
             modifier = Modifier
@@ -1662,10 +1652,12 @@ fun VymeSplashScreen(
 
 
 
-===== FILE: app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/AIChatPanel.kt (2074 lines) =====
+===== FILE: app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/AIChatPanel.kt (2241 lines) =====
 
 package vyme.ai.agent.feature.agent.presentation.component
 
+import vyme.ai.agent.feature.agent.domain.model.AppMode
+import vyme.ai.agent.feature.agent.domain.model.ChatModeLimits
 import androidx.compose.ui.res.painterResource
 import androidx.compose.animation.togetherWith
 import android.content.ClipData
@@ -1683,6 +1675,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -1690,6 +1683,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
@@ -1845,6 +1839,8 @@ internal data class ChatRenderItem(
     val turnProcess: List<ChatRenderItem> = emptyList(),
     /** Whether to render the thinking block that comes with the message; the result block extracts the thinking as a process item and then passes false. */
     val reasoningVisible: Boolean = true,
+    /** Chat mode: a "step" row (thinking + tool calls between two visible assistant texts); tap opens the steps sheet. */
+    val stepEntries: List<StepEntry>? = null,
 )
 
 /** The tool calls the contentType of the grouping header item. */
@@ -1878,6 +1874,9 @@ internal data class TurnHeaderState(
  * The subordination relationship cannot be seen; the entire member line is indented by one level, the group header is the parent, and the member line is the child, so the hierarchy is clearly identifiable at a glance.
  * Fixed 16dp (no need to use [Spacing.lg]: it is only 14dp at compact density, and the indentation will increase or decrease depending on the screen shape).
  */
+/** Duration of the fade/placement animation of a chat list item (a new step, tool row or message). */
+private const val CHAT_ITEM_ANIM_MS = 240
+
 private val ToolGroupMemberPadding = PaddingValues(start = 16.dp)
 
 /**
@@ -1963,6 +1962,7 @@ internal fun buildChatItems(
     groupOverrides: Map<String, Boolean>,
     turnOverrides: Map<String, Boolean> = emptyMap(),
     activeTurnKey: String? = null,
+    chatMode: Boolean = false,
 ): List<ChatRenderItem> {
     val items = ArrayList<ChatRenderItem>(messages.size)
     val (leading, turns) = splitChatTurns(messages)
@@ -1970,6 +1970,11 @@ internal fun buildChatItems(
     leading.forEach { items += messageRenderItems(it) }
     for (turn in turns) {
         items += messageRenderItems(turn.userMessage)
+        if (chatMode) {
+            // Chat mode: no "Completed" header; text and Steps rows flow inline like the Claude app.
+            items += buildChatModeTurnItems(turn.messages)
+            continue
+        }
         val endAssistant = turn.messages.lastOrNull {
             it.role == MessageRole.ASSISTANT && !it.isPersistentInTurn()
         }
@@ -2105,6 +2110,63 @@ private fun buildTurnPersistentItems(
     return out
 }
 
+/**
+ * Chat mode: walk one turn in order. Visible assistant text stays an ordinary item; every run of tool calls
+ * (plus the thinking in between) collapses into one step row. Always-visible items break the run.
+ */
+private fun buildChatModeTurnItems(messages: List<AgentUIMessage>): List<ChatRenderItem> {
+    val out = ArrayList<ChatRenderItem>(messages.size)
+    val step = ArrayList<StepEntry>()
+    var firstMsg: AgentUIMessage? = null
+    fun flush() {
+        val anchor = firstMsg
+        if (step.isNotEmpty() && anchor != null) {
+            val entries = step.toList()
+            val firstId = when (val e = entries.first()) {
+                is StepEntry.Thought -> e.id
+                is StepEntry.Tool -> e.message.id
+            }
+            out += ChatRenderItem(
+                message = anchor,
+                key = "step:$firstId",
+                contentType = "tool-step",
+                stepEntries = entries,
+            )
+        }
+        step.clear()
+        firstMsg = null
+    }
+    for (m in messages) {
+        when {
+            m.isGroupableTool() -> {
+                if (firstMsg == null) firstMsg = m
+                step += StepEntry.Tool(m)
+            }
+            m.isPersistentInTurn() -> {
+                flush()
+                out += messageRenderItems(m)
+            }
+            m.role == MessageRole.ASSISTANT -> {
+                val reasoning = m.reasoning
+                if (!reasoning.isNullOrBlank()) {
+                    if (firstMsg == null) firstMsg = m
+                    step += StepEntry.Thought(m.id, reasoning)
+                }
+                if (m.content.hasVisibleContent() || m.attachments.isNotEmpty()) {
+                    flush()
+                    messageRenderItems(m).forEach { out += it.copy(reasoningVisible = false) }
+                }
+            }
+            else -> {
+                flush()
+                out += messageRenderItems(m)
+            }
+        }
+    }
+    flush()
+    return out
+}
+
 /** Assistant text that exceeds this length (characters) is split into multiple bounded chunks. */
 private const val CHUNK_SPLIT_THRESHOLD_CHARS = 2_000
 
@@ -2234,6 +2296,7 @@ fun AIChatPanel(
     val pendingScroll by viewModel.pendingScrollMessage.collectAsStateWithLifecycle()
 
     val currentSessionId by viewModel.currentSessionId.collectAsStateWithLifecycle()
+    val appMode by viewModel.appMode.collectAsStateWithLifecycle()
     // Tool card entry scheduling: Only the TOOL messages newly appended to the end during this browsing period are arranged, and they are staggered and faded in one by one.
     // When the session is changed, the scheduler is rebuilt, and the existing messages of the new session are not entered.
     val entryScheduler = remember(currentSessionId) { MessageEntryScheduler() }
@@ -2351,6 +2414,8 @@ fun AIChatPanel(
         else inputBarBottomReserveDp.toPx()).toInt()
     }
     val markdownCache = remember { MarkdownRenderCache() }
+    // Chat mode: which step row has its bottom sheet open (item key); cleared when the session changes.
+    var openStepKey by remember(currentSessionId) { mutableStateOf<String?>(null) }
     // Manual expansion state of tool call (group header/single tool row): placed in ViewModel, it will remain after page cutting, scrolling out of the viewport and recycling.
     // key = group key (`toolgroup:<The first message in the group id>`) or single message id.
     val toolExpansionOverrides = viewModel.toolExpansionOverrides
@@ -2383,14 +2448,33 @@ fun AIChatPanel(
                 ?.let { turnKeyOf(it.id) }
         }
     }
-    val chatItems = remember(messages, toolGroupOverrideSnapshot, turnOverrideSnapshot, activeTurnKey) {
+    val chatItems = remember(messages, toolGroupOverrideSnapshot, turnOverrideSnapshot, activeTurnKey, appMode) {
         buildChatItems(
             messages = messages,
             groupOverrides = toolGroupOverrideSnapshot,
             turnOverrides = turnOverrideSnapshot,
             activeTurnKey = activeTurnKey,
+            chatMode = appMode == AppMode.CHAT,
         )
     }
+    // Chat mode cap: tool calls of the current turn (everything after the last real user message).
+    // The count drives the "almost at the cap" banner; the workflow stops handing out tools at the hard cap.
+    val chatTurnToolCalls = remember(messages, appMode) {
+        if (appMode != AppMode.CHAT) {
+            0
+        } else {
+            val lastUser = messages.indexOfLast { it.role == MessageRole.USER && !it.isBackgroundNotification }
+            messages.drop(lastUser + 1).count { it.role == MessageRole.TOOL }
+        }
+    }
+    // Dismissed by the X of the banner. Reset on a new session or when a new turn starts below the threshold.
+    var chatCapBannerDismissed by remember(currentSessionId) { mutableStateOf(false) }
+    LaunchedEffect(chatTurnToolCalls) {
+        if (chatTurnToolCalls < ChatModeLimits.WARN_AT_TOOL_CALLS) chatCapBannerDismissed = false
+    }
+    val showChatCapBanner = appMode == AppMode.CHAT &&
+        chatTurnToolCalls >= ChatModeLimits.WARN_AT_TOOL_CALLS &&
+        !chatCapBannerDismissed
     // The total time spent on each round of tasks (sent by the user → the AI ​​​​finishes this round) and the total token are only hung under the assistant bubble at the end of the round.
     val taskDurations = remember(messages, isBusy) {
         computeTaskDurations(messages, lastTurnFinished = !isBusy)
@@ -2938,6 +3022,7 @@ fun AIChatPanel(
     fun RenderChatItem(item: ChatRenderItem) {
         val header = item.turnHeader
         val group = item.toolGroup
+        val steps = item.stepEntries
         when {
             header != null -> {
                 TurnCollapseHeader(
@@ -2959,15 +3044,33 @@ fun AIChatPanel(
                     }
                 }
             }
+            steps != null -> {
+                val stepRunning = steps.any {
+                    it is StepEntry.Tool && (it.message.id in runningToolIds || it.message.isToolRunning(null))
+                }
+                // Only the last entry counts: the row shows the thinking glyph while that tool runs, and the earlier
+                // tools keep their own status icon so a finished step does not light up again.
+                val lastStep = steps.lastOrNull()
+                val lastToolRunning = lastStep is StepEntry.Tool &&
+                    (lastStep.message.id in runningToolIds || lastStep.message.isToolRunning(null))
+                ToolStepRow(
+                    entries = steps,
+                    running = stepRunning,
+                    lastToolRunning = lastToolRunning,
+                    onClick = { openStepKey = item.key }
+                )
+            }
             item.contentType == REASONING_CONTENT_TYPE -> {
                 // The assistant’s thinking is extracted as a process item: the expanded state is handed over to the host for persistence, and the viewport drawn out/page cut and returned are still maintained.
-                ReasoningBubble(
-                    text = item.message.reasoning.orEmpty(),
-                    cache = markdownCache,
-                    durationMs = reasoningDurations[item.message.id],
-                    expandedOverride = reasoningOverrideSnapshot[item.message.id],
-                    onExpandedChange = { viewModel.setReasoningExpanded(item.message.id, it) }
-                )
+                Box(Modifier.padding(horizontal = Spacing.lg)) {
+                    ReasoningBubble(
+                        text = item.message.reasoning.orEmpty(),
+                        cache = markdownCache,
+                        durationMs = reasoningDurations[item.message.id],
+                        expandedOverride = reasoningOverrideSnapshot[item.message.id],
+                        onExpandedChange = { viewModel.setReasoningExpanded(item.message.id, it) }
+                    )
+                }
             }
             group != null -> {
                 ToolCallGroupHeader(
@@ -3060,6 +3163,17 @@ fun AIChatPanel(
         LocalAttachmentOpener provides attachmentOpener,
         LocalChatListScrolling provides listScrolling
     ) {
+        val stepSheetEntries = openStepKey?.let { key -> chatItems.firstOrNull { it.key == key }?.stepEntries }
+        if (stepSheetEntries != null) {
+            ChatStepsSheet(
+                entries = stepSheetEntries,
+                liveOutputOf = { id -> runningTool.firstOrNull { it.messageId == id }?.text },
+                markdownCache = markdownCache,
+                expandedOverrideOf = { id -> toolGroupOverrideSnapshot[id] },
+                onToolExpandedChange = { id, expanded -> viewModel.setToolExpanded(id, expanded) },
+                onDismiss = { openStepKey = null }
+            )
+        }
         Scaffold(
         containerColor = chatPageColor(),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -3120,9 +3234,11 @@ fun AIChatPanel(
                                     }
                                 }
                             },
+                        // No side padding on the list: tool rows must bleed edge to edge (full-width ripple),
+                        // every other item adds its own Spacing.lg margin.
                         contentPadding = PaddingValues(
-                            start = Spacing.lg,
-                            end = Spacing.lg,
+                            start = 0.dp,
+                            end = 0.dp,
                             // Put the first message under the floating title bar (and the to-do floating layer below the title bar) on the first screen;
                             // Content passes behind the glass after scrolling
                             top = topReserveDp + Spacing.md +
@@ -3131,7 +3247,19 @@ fun AIChatPanel(
                         )
                     ) {
                         itemsIndexed(chatItems, key = { _, item -> item.key }, contentType = { _, item -> item.contentType }) { _, item ->
-                            RenderChatItem(item)
+                            // Fade + slide entries in and animate the placement of the rest, so a new tool/step lands
+                            // smoothly instead of snapping the list to its new height.
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .animateItem(
+                                        fadeInSpec = tween(CHAT_ITEM_ANIM_MS, easing = FastOutSlowInEasing),
+                                        fadeOutSpec = tween(160, easing = FastOutSlowInEasing),
+                                        placementSpec = tween(CHAT_ITEM_ANIM_MS, easing = FastOutSlowInEasing)
+                                    )
+                            ) {
+                                RenderChatItem(item)
+                            }
                         }
                         // Tail item: Thought bubbles and status tails are merged into the same permanently mounted item, and neither is added or deleted according to status.
                         // If totalItemsCount suddenly increases or decreases when thinking about the start/end or streaming start/end, LazyColumn will
@@ -3220,7 +3348,14 @@ fun AIChatPanel(
                             // Busy status indicator: Displayed when there is no text/thought streaming output, not compressing, pop-up window without permission, or query pending.
                             // When the tool is executing or the model is preparing the tool, the copy will be dynamically presented by thinkingLabel into the corresponding scene (such as "Reading file");
                             // When there is neither flow nor specific tools, the bottom screen displays "Thinking".
-                            val showThinking = !showReasoning && !showStreaming && !isCompacting && isBusy && pendingPermission == null && pendingQuestion == null
+                            // In Chat mode a running tool is drawn inside its step row (with the thinking glyph and the
+                            // running copy), so the generic thinking tail below would be a second, duplicate row.
+                            val runningToolInLastStep = appMode == AppMode.CHAT && chatItems.lastOrNull()?.stepEntries?.let { entries ->
+                                val last = entries.lastOrNull()
+                                last is StepEntry.Tool && (last.message.id in runningToolIds || last.message.isToolRunning(null))
+                            } == true
+                            val showThinking = !showReasoning && !showStreaming && !isCompacting && isBusy &&
+                                pendingPermission == null && pendingQuestion == null && !runningToolInLastStep
                             val showRetrying = retryState != null && isBusy && !isCompacting && !showStreaming && !showReasoning
                             val showKeySwitched = keySwitchState != null && isBusy && !isCompacting && !showStreaming && !showReasoning
                             val tailKind = when {
@@ -3231,7 +3366,7 @@ fun AIChatPanel(
                                 showThinking -> TailKind.THINKING
                                 else -> TailKind.NONE
                             }
-                            Column {
+                            Column(modifier = Modifier.padding(horizontal = Spacing.lg)) {
                                 if (showReasoning) {
                                     // Streaming real-time: closed by default, the folded line scrolls with the line being written; click to read the full text
                                     val reasoningLive = reasoningTiming != null && reasoningTiming?.second == null &&
@@ -3521,27 +3656,48 @@ fun AIChatPanel(
             // Avoid increasing the height of the bottom bar and causing the message list to be pushed up.
             // When the user slides up and down the message list, the transparency will be weakened without blocking the reading line of sight.
             val permissionForPanel = rememberLastNonNull(pendingPermission)
-            AnimatedVisibility(
-                visible = pendingPermission != null,
+            // One bottom column owns both floating panels: the Chat cap warning sits directly above the permission
+            // panel when both are visible, and neither of them pushes the message list up.
+            Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(bottom = with(LocalDensity.current) { barTopOffsetPx.toDp() } + Spacing.xs),
-                enter = fadeIn(tween(220)) +
-                        slideInVertically(tween(220)) { it / 3 } +
-                        scaleIn(initialScale = 0.96f, animationSpec = tween(220)),
-                exit = fadeOut(tween(160)) +
-                       slideOutVertically(tween(160)) { it / 3 } +
-                       scaleOut(targetScale = 0.96f, animationSpec = tween(160))
+                    .padding(bottom = with(LocalDensity.current) { barTopOffsetPx.toDp() } + Spacing.xs)
             ) {
-                permissionForPanel?.let { request ->
-                    ToolPermissionPanel(
-                        request = request,
-                        onChoice = { choice -> viewModel.resolveToolPermission(request.id, choice) },
-                        sessionTitle = pendingPermissionSessionTitle,
-                        forceCollapse = dashboardCollapseActive,
-                        isScrolling = listState.isScrollInProgress
-                    )
+                AnimatedVisibility(
+                    visible = showChatCapBanner,
+                    enter = fadeIn(tween(200)) + slideInVertically(tween(200)) { it / 4 },
+                    exit = fadeOut(tween(150)) + slideOutVertically(tween(150)) { it / 4 }
+                ) {
+                    Column {
+                        ChatModeToolCapBanner(
+                            usedCalls = chatTurnToolCalls,
+                            maxCalls = ChatModeLimits.MAX_TOOL_CALLS_PER_TURN,
+                            onSwitchToCode = { viewModel.setAppMode(AppMode.CODE) },
+                            onDismiss = { chatCapBannerDismissed = true }
+                        )
+                        // Gap only while the permission panel is below it, otherwise the strip floats on its own.
+                        if (pendingPermission != null) Spacer(Modifier.height(Spacing.xs))
+                    }
+                }
+                AnimatedVisibility(
+                    visible = pendingPermission != null,
+                    enter = fadeIn(tween(220)) +
+                            slideInVertically(tween(220)) { it / 3 } +
+                            scaleIn(initialScale = 0.96f, animationSpec = tween(220)),
+                    exit = fadeOut(tween(160)) +
+                           slideOutVertically(tween(160)) { it / 3 } +
+                           scaleOut(targetScale = 0.96f, animationSpec = tween(160))
+                ) {
+                    permissionForPanel?.let { request ->
+                        ToolPermissionPanel(
+                            request = request,
+                            onChoice = { choice -> viewModel.resolveToolPermission(request.id, choice) },
+                            sessionTitle = pendingPermissionSessionTitle,
+                            forceCollapse = dashboardCollapseActive,
+                            isScrolling = listState.isScrollInProgress
+                        )
+                    }
                 }
             }
 
@@ -3556,7 +3712,8 @@ fun AIChatPanel(
                     fastScrollLingering = false
                 }
             }
-            if (pendingPermission == null) {
+            // The shortcut button also hides while the cap warning is up: the warning is wide and both would collide.
+            if (pendingPermission == null && !showChatCapBanner) {
                 ScrollToBottomButton(
                     showScrollIcon = fastScrollLingering && isFarFromBottom,
                     onFilesClick = onOpenFiles,
@@ -5365,10 +5522,11 @@ internal fun PlanApprovalPanel(
 }
 
 
-===== FILE: app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatDrawer.kt (1200 lines) =====
+===== FILE: app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatDrawer.kt (1211 lines) =====
 
 package vyme.ai.agent.feature.agent.presentation.component
 
+import vyme.ai.agent.feature.agent.domain.model.AppMode
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
@@ -5539,6 +5697,8 @@ fun ChatDrawerContent(
     onOpenEditor: () -> Unit,
     onOpenGit: () -> Unit,
     onNewChat: () -> Unit,
+    appMode: AppMode = AppMode.CHAT,
+    onAppModeChange: (AppMode) -> Unit = {},
     sessions: List<ChatSession>,
     currentSessionId: String?,
     agentStates: Map<String, AgentUIState>,
@@ -5636,16 +5796,24 @@ fun ChatDrawerContent(
         verticalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
         // Top Tab Switch
-        Text(
-            text = "Vyme",
-            style = MaterialTheme.typography.headlineMedium.copy(
-                fontFamily = AppFonts.Display,
-                letterSpacing = 1.sp
-            ),
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = Spacing.md, top = Spacing.md, bottom = Spacing.md)
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = Spacing.md, top = Spacing.md, bottom = Spacing.md),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Vyme",
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontFamily = AppFonts.Display,
+                    letterSpacing = 1.sp
+                ),
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.width(Spacing.md))
+            AppModeSwitcher(mode = appMode, onModeChange = onAppModeChange)
+        }
         Column {
             DrawerRow(FeatherIcons.Archive, stringResource(R.string.projects_title), onOpenProjects)
             DrawerRow(FeatherIcons.Grid, stringResource(R.string.drawer_connectors)) {}
@@ -6570,7 +6738,7 @@ private fun ProjectHeader(
 
 
 
-===== FILE: app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/MessageBubbles.kt (880 lines) =====
+===== FILE: app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/MessageBubbles.kt (885 lines) =====
 
 package vyme.ai.agent.feature.agent.presentation.component
 
@@ -6600,6 +6768,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -6636,6 +6805,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -6836,17 +7006,17 @@ internal fun AgentMessageItem(
     }
 
     if (message.isContextSummary) {
-        CompactionSummaryCard(message, markdownCache)
+        Box(Modifier.padding(horizontal = Spacing.lg)) { CompactionSummaryCard(message, markdownCache) }
         return
     }
 
     if (message.isCompactionFailure) {
-        CompactionFailureCard(message)
+        Box(Modifier.padding(horizontal = Spacing.lg)) { CompactionFailureCard(message) }
         return
     }
 
     if (message.isBackgroundNotification) {
-        BackgroundNotificationBar(message)
+        Box(Modifier.padding(horizontal = Spacing.lg)) { BackgroundNotificationBar(message) }
         return
     }
 
@@ -6911,7 +7081,9 @@ internal fun AgentMessageItem(
             .fillMaxWidth()
             // Hierarchical indentation of group members (see contentPadding annotation): Added to the outermost layer, the separate thin line that comes with the card and
             // The "Command/Result" panel has been retracted, and the group header will not appear to be flush with the starting position of the member row.
-            .padding(contentPadding)
+            // Tool rows span the full width (edge-to-edge ripple) and pad their own content; everything else gets the side margin here.
+            .padding(if (message.role == MessageRole.TOOL) PaddingValues(0.dp) else contentPadding)
+            .padding(horizontal = if (message.role == MessageRole.TOOL) 0.dp else Spacing.lg)
             // LazyColumn is no longer unified spacedBy: the last block (or non-blocked message) comes with its own spacing from the next item.
             // The adjacent blocks are seamlessly connected with zero spacing, and the entire long reply is still a continuous segment in appearance.
             // The flat document flows down and there are no bubble borders between the main text, and the "rounds" are clearly defined in a compact arrangement.
@@ -6951,7 +7123,8 @@ internal fun AgentMessageItem(
                                     liveOutput = liveOutput,
                                     expandedOverride = toolExpandedOverride,
                                     onExpandedChange = onToolExpandedChange,
-                                    onToggle = onToolToggle
+                                    onToggle = onToolToggle,
+                                    startInset = contentPadding.calculateStartPadding(androidx.compose.ui.platform.LocalLayoutDirection.current)
                                 )
                             }
                         } else if (isUser) {
@@ -7230,13 +7403,13 @@ internal fun TurnCollapseHeader(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = ChatStyle.toolRowMinHeight)
-            .clip(ChatStyle.panelShape)
             .clickable(
                 onClickLabel = stringResource(
                     if (expanded) R.string.common_collapse_action else R.string.common_expand
                 ),
                 onClick = onToggle
-            ),
+            )
+            .padding(horizontal = Spacing.lg),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -7246,8 +7419,8 @@ internal fun TurnCollapseHeader(
                 stringResource(R.string.chat_turn_completed, durationMs?.let { formatTaskDuration(it) } ?: "")
             },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.labelMedium.copy(fontFamily = AppFonts.Interface),
-            fontWeight = FontWeight.Medium,
+            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = AppFonts.Interface, fontSize = 15.sp),
+            fontWeight = FontWeight.Normal,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -7548,7 +7721,7 @@ internal object ChatStyle {
     val panelShape = RoundedCornerShape(panelCorner)
 
     /** Minimum height of the tool row: ensure that the fingertips can be clicked and the layout is compact and not loose. */
-    val toolRowMinHeight = 32.dp
+    val toolRowMinHeight = 48.dp
 
     /** Code card head height. */
     val codeHeaderHeight = 36.dp
@@ -8920,10 +9093,11 @@ internal fun ModelSheet(
 
 
 
-===== FILE: app/src/main/java/vyme/ai/agent/feature/agent/presentation/AIAgentViewModel.kt (2677 lines) =====
+===== FILE: app/src/main/java/vyme/ai/agent/feature/agent/presentation/AIAgentViewModel.kt (2696 lines) =====
 
 package vyme.ai.agent.feature.agent.presentation
 
+import vyme.ai.agent.feature.agent.domain.model.AppMode
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -9263,10 +9437,21 @@ class AIAgentViewModel @Inject constructor(
         _chatSearchQuery.value = ""
     }
 
-    val sessions: StateFlow<List<ChatSession>> = _currentWorkspace
-        .flatMapLatest { path ->
+    /** Sidebar mode (Chat / Code). Each mode has its own session history; the last choice survives restarts. */
+    private val appModePrefs = context.getSharedPreferences("app_mode_prefs", Context.MODE_PRIVATE)
+    private val _appMode = MutableStateFlow(AppMode.parse(appModePrefs.getString("app_mode", null), AppMode.CHAT))
+    val appMode: StateFlow<AppMode> = _appMode.asStateFlow()
+
+    fun setAppMode(mode: AppMode) {
+        if (_appMode.value == mode) return
+        appModePrefs.edit().putString("app_mode", mode.name).apply()
+        _appMode.value = mode
+    }
+
+    val sessions: StateFlow<List<ChatSession>> = kotlinx.coroutines.flow.combine(_currentWorkspace, _appMode) { p, m -> p to m }
+        .flatMapLatest { (path, mode) ->
             if (path.isBlank()) flowOf(emptyList())
-            else chatSessionDao.getRootSessionsByWorkspace(path)
+            else chatSessionDao.getRootSessionsByWorkspaceAndMode(path, mode.name)
                 .map { list -> list.map { it.toDomain() } }
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -10187,14 +10372,19 @@ class AIAgentViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            _currentWorkspace.collectLatest { path ->
+            var lastMode: AppMode? = null
+            kotlinx.coroutines.flow.combine(_currentWorkspace, _appMode) { p, m -> p to m }.collectLatest { (path, mode) ->
                 if (path.isBlank()) return@collectLatest
-                val recent = sessionUseCase.getMostRecentSessionOfWorkspace(path)
+                // Switching Chat <-> Code always reopens that mode's most recent session (never spawns a new one).
+                val modeSwitched = lastMode != null && lastMode != mode
+                lastMode = mode
+                val recent = sessionUseCase.getMostRecentSessionOfWorkspace(path, mode.name)
                 // Immediately determine and set the current session, ensuring that the first frame UI opens in seconds and a new session appears immediately in the sidebar, completely eliminating lag in circles.
                 // "Open recent conversation" If you have history, go directly to the most recent one (press updatedAt, it will not be affected by the pin);
                 // "New session" reuses empty sessions that have not yet sent messages (to avoid piling up an empty session every time it is started), and creates new ones in other cases.
                 val targetId = when {
                     recent == null -> createAndUpsertSession(path)
+                    modeSwitched -> recent.id
                     generalSettingsRepository.startupSessionMode() == StartupSessionMode.RECENT_SESSION -> recent.id
                     sessionUseCase.isSessionEmpty(recent.id) -> recent.id
                     else -> createAndUpsertSession(path)
@@ -10204,7 +10394,7 @@ class AIAgentViewModel @Inject constructor(
                 // Asynchronously recycles redundant empty sessions (retaining the current targetId) and executes them in the background without blocking the main thread and first frame rendering.
                 if (recent != null) {
                     launch(Dispatchers.IO) {
-                        sessionUseCase.recycleEmptySessions(path, keepId = targetId)
+                        sessionUseCase.recycleEmptySessions(path, keepId = targetId, appMode = mode.name)
                     }
                 }
             }
@@ -10668,6 +10858,7 @@ class AIAgentViewModel @Inject constructor(
                 inputMessageId = userMsgId,
                 lastInputTokens = sessionEntity?.lastInputTokens ?: 0,
                 mode = mode,
+                appMode = _appMode.value,
                 modeBeforePlan = sessionDomain?.modeBeforePlan,
                 reasoningEffort = sessionDomain?.reasoningEffort?.apiValue,
                 agentDefinition = agentDefinition
@@ -11377,7 +11568,7 @@ class AIAgentViewModel @Inject constructor(
             if (ws.isBlank()) {
                 _currentSessionId.value = null
             } else {
-                val remaining = sessionUseCase.getFirstSessionOfWorkspace(ws)
+                val remaining = sessionUseCase.getFirstSessionOfWorkspace(ws, _appMode.value.name)
                 if (remaining != null) {
                     _currentSessionId.value = remaining.id
                 } else {
@@ -11416,7 +11607,7 @@ class AIAgentViewModel @Inject constructor(
             if (ws.isBlank()) {
                 _currentSessionId.value = null
             } else {
-                val remaining = sessionUseCase.getFirstSessionOfWorkspace(ws)
+                val remaining = sessionUseCase.getFirstSessionOfWorkspace(ws, _appMode.value.name)
                 if (remaining != null) {
                     _currentSessionId.value = remaining.id
                 } else {
@@ -11529,7 +11720,7 @@ class AIAgentViewModel @Inject constructor(
         _currentSessionId.value?.let { return it }
         val ws = _currentWorkspace.value
         if (ws.isBlank()) return ""
-        val id = sessionUseCase.getFirstSessionOfWorkspace(ws)?.id ?: createAndUpsertSession(ws)
+        val id = sessionUseCase.getFirstSessionOfWorkspace(ws, _appMode.value.name)?.id ?: createAndUpsertSession(ws)
         _currentSessionId.value = id
         return id
     }
@@ -11554,6 +11745,7 @@ class AIAgentViewModel @Inject constructor(
             ReasoningEffort.MEDIUM.name
         }
         return sessionUseCase.newSessionEntity(
+            appMode = _appMode.value.name,
             workspacePath = workspacePath,
             providerId = providerId,
             model = model,
@@ -12541,7 +12733,7 @@ internal fun shakeCurve(kind: MascotShake): ShakeCurve = when (kind) {
 
 
 
-===== FILE: app/src/main/java/vyme/ai/agent/core/ui/mascot/VymeMascot.kt (239 lines) =====
+===== FILE: app/src/main/java/vyme/ai/agent/core/ui/mascot/VymeMascot.kt (247 lines) =====
 
 package vyme.ai.agent.core.ui.mascot
 
@@ -12557,6 +12749,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12672,7 +12865,14 @@ fun VymeMascot(
                 if (accessible) {
                     Modifier
                         .clip(CircleShape)
-                        .clickable(role = Role.Button, onClick = onClick!!)
+                        // Tap still greets the user, but without the click ripple: the empty chat page keeps the
+                        // mascot purely animated, so no grey circle flashes over the artwork.
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onClick!!
+                        )
                         .semantics { contentDescription = description }
                 } else {
                     Modifier
@@ -12785,7 +12985,7 @@ fun isSystemReducedMotion(context: Context): Boolean = runCatching {
 
 
 
-===== FILE: app/src/main/java/vyme/ai/agent/core/theme/AIEditorTheme.kt (326 lines) =====
+===== FILE: app/src/main/java/vyme/ai/agent/core/theme/AIEditorTheme.kt (328 lines) =====
 
 package vyme.ai.agent.core.theme
 
@@ -12836,6 +13036,8 @@ object Brand {
     val Sky = Color(0xFF38BDF8)
     val IconGray = Color(0xFF64748B)
     val Orange = Color(0xFFF57C00)
+    /** Accent of tool rows and step rows: a calm sky blue that keeps file/command icons readable in both themes. */
+    val Tool = Color(0xFF6AABF1)
 }
 
 /** Globally unify semantic colors to solve the problem of private hardcode colors in business codes. */
@@ -13861,7 +14063,7 @@ fun rememberImeBottomInset(): Dp {
 }
 
 
-===== FILE: app/src/main/res/values/strings.xml (2060 lines) =====
+===== FILE: app/src/main/res/values/strings.xml (2068 lines) =====
 
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
@@ -15923,6 +16125,14 @@ fun rememberImeBottomInset(): Dp {
     <string name="file_browser_page_title">Files</string>
     <string name="chat_show_more">Show more</string>
     <string name="chat_show_less">Show less</string>
+    <string name="app_mode_chat">Chat</string>
+    <string name="app_mode_code">Code</string>
+    <string name="app_mode_switch">Switch mode</string>
+    <string name="chat_steps_count">%1$d steps</string>
+    <string name="chat_steps_sheet_title">Summary</string>
+    <string name="chat_mode_cap_warning">Almost at the Chat mode tool cap (%1$d/%2$d). Switch to Code mode above the Vyme logo for longer work.</string>
+    <string name="chat_mode_cap_switch">Switch</string>
+    <string name="chat_mode_cap_dismiss">Dismiss</string>
 </resources>
 
 
@@ -16040,11 +16250,14 @@ app/src/main/java/vyme/ai/agent/core/ui/ToolGridIcon.kt  (63 lines)
 app/src/main/java/vyme/ai/agent/core/ui/WindowSize.kt  (70 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/AdaptiveCardRenderer.kt  (1194 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/AgentActionButton.kt  (74 lines)
+app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/AppModeSwitcher.kt  (180 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/AskUserQuestionPanel.kt  (337 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatAttachmentUtils.kt  (295 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatImageLoader.kt  (89 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatInputAttachments.kt  (451 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatLightIcons.kt  (52 lines)
+app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatModeToolCapBanner.kt  (119 lines)
+app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatStepComponents.kt  (290 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ChatToolsMenu.kt  (162 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/EditMessageDialog.kt  (70 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/FileBrowserDialog.kt  (200 lines)
@@ -16058,8 +16271,9 @@ app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/MessageActi
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/MessageAttachmentComponents.kt  (312 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/RewindOptionsBottomSheet.kt  (142 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/StatusBubbles.kt  (865 lines)
+app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/SyntaxHighlight.kt  (127 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/TodoCardComponents.kt  (214 lines)
-app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ToolMessageComponents.kt  (1104 lines)
+app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/ToolMessageComponents.kt  (1132 lines)
 app/src/main/java/vyme/ai/agent/feature/agent/presentation/component/WebSearchResultComponents.kt  (258 lines)
 app/src/main/java/vyme/ai/agent/feature/editor/presentation/CodeEditorScreen.kt  (1005 lines)
 app/src/main/java/vyme/ai/agent/feature/editor/presentation/CodeEditorViewModel.kt  (263 lines)
