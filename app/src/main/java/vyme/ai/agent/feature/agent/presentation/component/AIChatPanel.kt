@@ -190,8 +190,8 @@ internal data class ChatRenderItem(
     val turnProcess: List<ChatRenderItem> = emptyList(),
     /** Whether to render the thinking block that comes with the message; the result block extracts the thinking as a process item and then passes false. */
     val reasoningVisible: Boolean = true,
-    /** Chat mode: a "step" row (thinking + tool calls between two visible assistant texts); tap opens the steps sheet. */
-    val stepEntries: List<StepEntry>? = null,
+    /** Chat mode: a "step" row (a run of tool calls that stays out of the transcript); tap opens the steps sheet. */
+    val stepMessages: List<AgentUIMessage>? = null,
 )
 
 /** The tool calls the contentType of the grouping header item. */
@@ -323,7 +323,7 @@ internal fun buildChatItems(
         items += messageRenderItems(turn.userMessage)
         if (chatMode) {
             // Chat mode: no "Completed" header; text and Steps rows flow inline like the Claude app.
-            items += buildChatModeTurnItems(turn.messages)
+            items += buildChatModeTurnItems(turn.messages, activeTurn = turn.key == activeTurnKey)
             continue
         }
         val endAssistant = turn.messages.lastOrNull {
@@ -462,47 +462,69 @@ private fun buildTurnPersistentItems(
 }
 
 /**
- * Chat mode: walk one turn in order. Visible assistant text stays an ordinary item; every run of tool calls
- * (plus the thinking in between) collapses into one step row. Always-visible items break the run.
+ * Tools that read as a plain action for the user (web search, web fetch, ...): in Chat mode they stay in the
+ * transcript as an ordinary expandable tool row instead of disappearing into the steps sheet.
  */
-private fun buildChatModeTurnItems(messages: List<AgentUIMessage>): List<ChatRenderItem> {
+private val BasicChatTools = setOf("websearch", "webfetch", "browser", "memory", "todo")
+
+/** Whether the message is a basic tool: no file, terminal or agent plumbing involved. */
+private fun AgentUIMessage.isBasicChatTool(): Boolean =
+    toolName?.lowercase() in BasicChatTools
+
+/**
+ * Chat mode: walk one turn in order.
+ *
+ * Thinking never enters a step: it renders as its own reasoning row, the same row Code mode uses. A single
+ * basic tool also stays a normal tool row. Everything else collapses into one step row: every non-basic tool
+ * call, and any run of two or more basic calls in a row (thinking between them does not break the run).
+ * Visible text and always-visible items end the run.
+ */
+private fun buildChatModeTurnItems(
+    messages: List<AgentUIMessage>,
+    activeTurn: Boolean,
+): List<ChatRenderItem> {
     val out = ArrayList<ChatRenderItem>(messages.size)
-    val step = ArrayList<StepEntry>()
-    var firstMsg: AgentUIMessage? = null
+    val runTools = ArrayList<AgentUIMessage>()
+    val runThoughts = ArrayList<AgentUIMessage>()
+    val streamingMessageId = if (activeTurn) messages.lastOrNull()?.id else null
     fun flush() {
-        val anchor = firstMsg
-        if (step.isNotEmpty() && anchor != null) {
-            val entries = step.toList()
-            val firstId = when (val e = entries.first()) {
-                is StepEntry.Thought -> e.id
-                is StepEntry.Tool -> e.message.id
+        // Thinking sits above the calls it led to, in the order it happened.
+        runThoughts.forEach { m ->
+            // A live turn keeps streaming its last message: that thinking is already in the live tail.
+            if (m.id != streamingMessageId) {
+                out += ChatRenderItem(
+                    message = m,
+                    key = "${m.id}#reasoning",
+                    contentType = REASONING_CONTENT_TYPE,
+                    reasoningVisible = false,
+                )
             }
-            out += ChatRenderItem(
-                message = anchor,
-                key = "step:$firstId",
+        }
+        val tools = runTools.toList()
+        runThoughts.clear()
+        runTools.clear()
+        when {
+            tools.isEmpty() -> Unit
+            // One basic tool is plain enough to keep its own row.
+            tools.size == 1 && tools.first().isBasicChatTool() ->
+                out += messageRenderItems(tools.first())
+            else -> out += ChatRenderItem(
+                message = tools.first(),
+                key = "step:${tools.first().id}",
                 contentType = "tool-step",
-                stepEntries = entries,
+                stepMessages = tools,
             )
         }
-        step.clear()
-        firstMsg = null
     }
     for (m in messages) {
         when {
-            m.isGroupableTool() -> {
-                if (firstMsg == null) firstMsg = m
-                step += StepEntry.Tool(m)
-            }
+            m.isGroupableTool() -> runTools += m
             m.isPersistentInTurn() -> {
                 flush()
                 out += messageRenderItems(m)
             }
             m.role == MessageRole.ASSISTANT -> {
-                val reasoning = m.reasoning
-                if (!reasoning.isNullOrBlank()) {
-                    if (firstMsg == null) firstMsg = m
-                    step += StepEntry.Thought(m.id, reasoning)
-                }
+                if (!m.reasoning.isNullOrBlank()) runThoughts += m
                 if (m.content.hasVisibleContent() || m.attachments.isNotEmpty()) {
                     flush()
                     messageRenderItems(m).forEach { out += it.copy(reasoningVisible = false) }
@@ -1434,7 +1456,7 @@ fun AIChatPanel(
     fun RenderChatItem(item: ChatRenderItem) {
         val header = item.turnHeader
         val group = item.toolGroup
-        val steps = item.stepEntries
+        val steps = item.stepMessages
         when {
             header != null -> Column(modifier = Modifier.fillMaxWidth()) {
                 TurnCollapseHeader(
@@ -1457,16 +1479,13 @@ fun AIChatPanel(
                 }
             }
             steps != null -> {
-                val stepRunning = steps.any {
-                    it is StepEntry.Tool && (it.message.id in runningToolIds || it.message.isToolRunning(null))
-                }
-                // Only the last entry counts: the row shows the thinking glyph while that tool runs, and the earlier
+                val stepRunning = steps.any { it.id in runningToolIds || it.isToolRunning(null) }
+                // Only the last call counts: the row shows the thinking glyph while that tool runs, and the earlier
                 // tools keep their own status icon so a finished step does not light up again.
-                val lastStep = steps.lastOrNull()
-                val lastToolRunning = lastStep is StepEntry.Tool &&
-                    (lastStep.message.id in runningToolIds || lastStep.message.isToolRunning(null))
+                val lastToolRunning = steps.lastOrNull()
+                    ?.let { it.id in runningToolIds || it.isToolRunning(null) } == true
                 ToolStepRow(
-                    entries = steps,
+                    messages = steps,
                     running = stepRunning,
                     lastToolRunning = lastToolRunning,
                     onClick = { openStepKey = item.key }
@@ -1575,10 +1594,10 @@ fun AIChatPanel(
         LocalAttachmentOpener provides attachmentOpener,
         LocalChatListScrolling provides listScrolling
     ) {
-        val stepSheetEntries = openStepKey?.let { key -> chatItems.firstOrNull { it.key == key }?.stepEntries }
-        if (stepSheetEntries != null) {
+        val stepSheetMessages = openStepKey?.let { key -> chatItems.firstOrNull { it.key == key }?.stepMessages }
+        if (stepSheetMessages != null) {
             ChatStepsSheet(
-                entries = stepSheetEntries,
+                messages = stepSheetMessages,
                 liveOutputOf = { id -> runningTool.firstOrNull { it.messageId == id }?.text },
                 markdownCache = markdownCache,
                 expandedOverrideOf = { id -> toolGroupOverrideSnapshot[id] },
@@ -1834,9 +1853,11 @@ fun AIChatPanel(
                             // When there is neither flow nor specific tools, the bottom screen displays "Thinking".
                             // In Chat mode a running tool is drawn inside its step row (with the thinking glyph and the
                             // running copy), so the generic thinking tail below would be a second, duplicate row.
-                            val runningToolInLastStep = appMode == AppMode.CHAT && chatItems.lastOrNull()?.stepEntries?.let { entries ->
-                                val last = entries.lastOrNull()
-                                last is StepEntry.Tool && (last.message.id in runningToolIds || last.message.isToolRunning(null))
+                            val runningToolInLastStep = appMode == AppMode.CHAT && chatItems.lastOrNull()?.let { last ->
+                                val stepTool = last.stepMessages?.lastOrNull()
+                                val toolRow = last.message.takeIf { it.role == MessageRole.TOOL }
+                                val tool = stepTool ?: toolRow
+                                tool != null && (tool.id in runningToolIds || tool.isToolRunning(null))
                             } == true
                             val showThinking = !showReasoning && !showStreaming && !isCompacting && isBusy &&
                                 pendingPermission == null && pendingQuestion == null && !runningToolInLastStep

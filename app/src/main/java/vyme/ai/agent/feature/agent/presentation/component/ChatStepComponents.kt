@@ -11,7 +11,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -40,7 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
@@ -57,38 +54,13 @@ import vyme.ai.agent.core.ui.AdaptiveModalBottomSheet
 import vyme.ai.agent.feature.agent.presentation.AgentUIMessage
 
 /**
- * One entry inside a step: a short piece of the model's thinking, or a tool call.
- * A step is a run of tool calls (plus the thinking between them) that happens between two
- * visible assistant messages. Used by Chat mode.
+ * "name hint" of the last tool, or "N steps" when the step has more than one tool.
+ *
+ * A step only holds tool calls: thinking renders on its own in the chat list, never inside a step (Chat mode).
  */
-internal sealed interface StepEntry {
-    data class Thought(val id: String, val text: String) : StepEntry
-    data class Tool(val message: AgentUIMessage) : StepEntry
-}
-
-private val StepEntry.isTool: Boolean get() = this is StepEntry.Tool
-
-/** Stable key of an entry: the thought id or the tool message id. */
-internal val StepEntry.key: String
-    get() = when (this) {
-        is StepEntry.Thought -> id
-        is StepEntry.Tool -> message.id
-    }
-
-/** Step title: first line of the thinking when there is one, else the tool, else "N steps". */
 @Composable
-private fun stepTitle(entries: List<StepEntry>): String {
-    val thought = entries.firstNotNullOfOrNull { (it as? StepEntry.Thought)?.text }
-        ?.let { reasoningPreviewLine(it, live = false) }
-        ?.takeIf { it.isNotBlank() }
-    if (thought != null) return thought
-    return toolLine(entries.lastOrNull { it.isTool } as? StepEntry.Tool, entries.count { it.isTool })
-}
-
-/** "name hint" of the last tool, or "N steps" when the step has more than one tool. */
-@Composable
-private fun toolLine(last: StepEntry.Tool?, toolCount: Int): String {
-    val message = last?.message
+private fun toolLine(last: AgentUIMessage?, toolCount: Int): String {
+    val message = last
     if (toolCount <= 1 && message != null) {
         val name = message.toolName ?: stringResource(R.string.common_tool)
         val hint = toolArgHint(message.toolArgs)
@@ -107,13 +79,13 @@ private fun toolLine(last: StepEntry.Tool?, toolCount: Int): String {
  */
 @Composable
 internal fun ToolStepRow(
-    entries: List<StepEntry>,
+    messages: List<AgentUIMessage>,
     running: Boolean,
     lastToolRunning: Boolean = false,
     onClick: () -> Unit
 ) {
-    val last = entries.lastOrNull { it.isTool } as? StepEntry.Tool
-    val title = if (lastToolRunning) toolLine(last, entries.count { it.isTool }) else stepTitle(entries)
+    val last = messages.lastOrNull()
+    val title = toolLine(last, messages.size)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -169,14 +141,14 @@ private fun StepThinkingGlyph() {
 }
 
 /**
- * Bottom sheet listing everything that happened inside a step. Thinking renders as markdown (same
- * formatter as the chat list), every tool is a normal expandable tool row, and new entries slide in
- * instead of popping.
+ * Bottom sheet listing everything that happened inside a step: every tool is a normal expandable tool row,
+ * and new entries slide in instead of popping. Thinking is not shown here any more, it renders out in the
+ * chat list, which keeps this sheet light to open.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ChatStepsSheet(
-    entries: List<StepEntry>,
+    messages: List<AgentUIMessage>,
     liveOutputOf: (String) -> String?,
     markdownCache: MarkdownRenderCache?,
     expandedOverrideOf: (String) -> Boolean?,
@@ -217,23 +189,17 @@ internal fun ChatStepsSheet(
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = Spacing.xl)
         ) {
-            entries.forEach { entry ->
-                // Keyed on the entry id: a thought that keeps streaming keeps its composable, a new tool fades in.
-                androidx.compose.runtime.key(entry.key) {
+            messages.forEach { m ->
+                // Keyed on the message id: a new tool fades in instead of popping.
+                androidx.compose.runtime.key(m.id) {
                     AnimatedStepEntry {
-                        when (entry) {
-                            is StepEntry.Thought -> StepThoughtRow(entry.text, markdownCache)
-                            is StepEntry.Tool -> {
-                                val m = entry.message
-                                AgentMessageItem(
-                                    message = m,
-                                    liveOutput = liveOutputOf(m.id),
-                                    markdownCache = markdownCache,
-                                    toolExpandedOverride = expandedOverrideOf(m.id),
-                                    onToolExpandedChange = { onToolExpandedChange(m.id, it) }
-                                )
-                            }
-                        }
+                        AgentMessageItem(
+                            message = m,
+                            liveOutput = liveOutputOf(m.id),
+                            markdownCache = markdownCache,
+                            toolExpandedOverride = expandedOverrideOf(m.id),
+                            onToolExpandedChange = { onToolExpandedChange(m.id, it) }
+                        )
                     }
                 }
             }
@@ -256,35 +222,3 @@ private fun AnimatedStepEntry(content: @Composable () -> Unit) {
     }
 }
 
-/** Thinking of a step, formatted by the same markdown renderer as the chat list. */
-@Composable
-private fun StepThoughtRow(raw: String, cache: MarkdownRenderCache?) {
-    val text = remember(raw) { raw.take(STEP_THOUGHT_CHAR_LIMIT) }
-    if (text.isBlank()) return
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-        verticalAlignment = Alignment.Top
-    ) {
-        Box(
-            modifier = Modifier
-                .padding(top = 9.dp)
-                .size(6.dp)
-                .clip(CircleShape)
-                .background(Brand.Tool)
-        )
-        Spacer(Modifier.width(Spacing.md))
-        Box(modifier = Modifier.weight(1f)) {
-            MarkdownContent(
-                text = text,
-                color = MaterialTheme.colorScheme.onSurface,
-                cache = cache,
-                compact = true
-            )
-        }
-    }
-}
-
-/** Thinking in the step sheet is a short explanation, not a document: cap the parsed text. */
-private const val STEP_THOUGHT_CHAR_LIMIT = 4_000
