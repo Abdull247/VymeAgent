@@ -1761,6 +1761,7 @@ class AIAgentViewModel @Inject constructor(
                 inputMessageId = userMsgId,
                 lastInputTokens = sessionEntity?.lastInputTokens ?: 0,
                 mode = mode,
+                appMode = _appMode.value,
                 modeBeforePlan = sessionDomain?.modeBeforePlan,
                 reasoningEffort = sessionDomain?.reasoningEffort?.apiValue,
                 agentDefinition = agentDefinition

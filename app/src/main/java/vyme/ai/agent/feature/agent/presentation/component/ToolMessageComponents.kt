@@ -62,6 +62,7 @@ import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import vyme.ai.agent.core.theme.AppFonts
@@ -616,10 +617,12 @@ private suspend fun AwaitPointerEventScope.awaitTapOrSwipe(
  */
 @Composable
 internal fun ToolStatusIcon(running: Boolean, isError: Boolean, toolName: String?) {
+    // Tool rows carry the tool accent (Brand.Tool) so every call reads as one family: brighter while it runs,
+    // slightly muted once it is done, red only on failure.
     val tint = when {
         isError -> DiffRemoveText
-        running -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
+        running -> Brand.Tool
+        else -> Brand.Tool.copy(alpha = 0.78f)
     }
     val pulseAlpha = if (running) {
         val transition = rememberInfiniteTransition(label = "tool-status-pulse")
@@ -730,7 +733,7 @@ internal fun ToolCallGroupHeader(
         Icon(
             imageVector = Icons.Outlined.Construction,
             contentDescription = null,
-            tint = Brand.IconGray,
+            tint = Brand.Tool,
             modifier = Modifier.size(ChatStyle.rowIconSize)
         )
         Spacer(Modifier.width(Spacing.md))
@@ -799,13 +802,7 @@ internal fun ToolSection(label: String, content: String, live: Boolean = false) 
                 .verticalScroll(scrollState)
         ) {
             SelectionContainer {
-                Text(
-                    text = if (live) displayedContent else renderContent,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = AppFonts.Mono
-                    )
-                )
+                HighlightedMonoText(text = if (live) displayedContent else renderContent)
             }
         }
         // The bottom fades out: Only when it can continue to scroll down will it cover a layer, prompting "There is still content below"
@@ -820,6 +817,28 @@ internal fun ToolSection(label: String, content: String, live: Boolean = false) 
         }
     }
 }
+
+/** Monospace tool output with light syntax highlight: paths, quoted strings, diff lines and status words. */
+@Composable
+private fun HighlightedMonoText(text: String) {
+    val colors = snippetHighlightColors()
+    // Very long blocks stay plain: the highlight is a per-chunk cost and adds nothing to a wall of log text.
+    val highlighted = remember(text, colors.base, colors.code, colors.path) {
+        if (text.length > HIGHLIGHT_CHAR_LIMIT) {
+            null
+        } else {
+            highlightSnippet(text, colors, monoCode = false)
+        }
+    }
+    Text(
+        text = highlighted ?: AnnotatedString(text),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodySmall.copy(fontFamily = AppFonts.Mono)
+    )
+}
+
+/** Above this size a tool output block is shown without the colour pass. */
+private const val HIGHLIGHT_CHAR_LIMIT = 6_000
 
 /** Addition and deletion statistics capsules: green "+N" and red "-M". */
 @Composable

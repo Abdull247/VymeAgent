@@ -2063,4 +2063,7 @@
     <string name="app_mode_switch">Switch mode</string>
     <string name="chat_steps_count">%1$d steps</string>
     <string name="chat_steps_sheet_title">Summary</string>
+    <string name="chat_mode_cap_warning">Almost at the Chat mode tool cap (%1$d/%2$d). Switch to Code mode above the Vyme logo for longer work.</string>
+    <string name="chat_mode_cap_switch">Switch</string>
+    <string name="chat_mode_cap_dismiss">Dismiss</string>
 </resources>

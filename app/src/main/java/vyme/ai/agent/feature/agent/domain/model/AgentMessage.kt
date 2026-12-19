@@ -73,6 +73,11 @@ data class AgentContext(
     val inputMessageId: String = java.util.UUID.randomUUID().toString(),
     val lastInputTokens: Int = 0,
     val mode: AgentMode = AgentMode.BUILD,
+    /**
+     * Sidebar surface the user is on: CHAT is the light conversation mode, CODE is the full agent.
+     * It selects the personality fragment of the system prompt and the Chat-mode tool cap.
+     */
+    val appMode: AppMode = AppMode.CODE,
     /** Mode before entering PLAN (BUILD/ASK): Revert to it when exiting PLAN, null is treated as BUILD. */
     val modeBeforePlan: AgentMode? = null,
     /** Thinking intensity ("low"/"medium"/"high"), passed to the supporting provider with each LLM request. */

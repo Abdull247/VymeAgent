@@ -47,6 +47,8 @@ object Brand {
     val Sky = Color(0xFF38BDF8)
     val IconGray = Color(0xFF64748B)
     val Orange = Color(0xFFF57C00)
+    /** Accent of tool rows and step rows: a calm sky blue that keeps file/command icons readable in both themes. */
+    val Tool = Color(0xFF6AABF1)
 }
 
 /** Globally unify semantic colors to solve the problem of private hardcode colors in business codes. */

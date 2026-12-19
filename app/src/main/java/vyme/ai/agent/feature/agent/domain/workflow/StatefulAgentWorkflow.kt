@@ -12,6 +12,8 @@ import vyme.ai.agent.feature.agent.domain.model.AgentContext
 import vyme.ai.agent.feature.agent.domain.model.AgentImage
 import vyme.ai.agent.feature.agent.domain.model.AgentMessage
 import vyme.ai.agent.feature.agent.domain.model.AgentMode
+import vyme.ai.agent.feature.agent.domain.model.AppMode
+import vyme.ai.agent.feature.agent.domain.model.ChatModeLimits
 import vyme.ai.agent.feature.agent.domain.notification.AgentEventInjector
 import vyme.ai.agent.feature.agent.domain.notification.AgentNotificationCenter
 import vyme.ai.agent.feature.agent.domain.notification.AgentNotificationKind
@@ -133,6 +135,15 @@ class StatefulAgentWorkflow @Inject constructor(
     private companion object {
         const val TAG = "StatefulAgentWorkflow"
         const val USER_REJECTED_CODE = "USER_REJECTED"
+        /**
+         * Appended to the system prompt for the rest of a Chat-mode turn once the tool cap is used up:
+         * the tool list is empty from then on, so the model must wrap up instead of retrying.
+         */
+        val CHAT_TOOL_CAP_NOTICE = """
+
+## Chat mode tool limit reached
+This Chat-mode turn has used all ${ChatModeLimits.MAX_TOOL_CALLS_PER_TURN} tool calls the mode allows, so no tools are available in this request. Do not try to call tools again. Summarize what you already found, state what is left, and tell the user to switch to Code mode (side bar, the switch above and beside the "Vyme" logo text) to continue the work.
+        """.trim()
         const val TITLE_GENERATOR_FILE = "agent/title-generator.md"
         const val TITLE_MAX_CHARS = 50
         const val COMMIT_GENERATOR_FILE = "agent/commit-generator.md"
@@ -493,6 +504,8 @@ class StatefulAgentWorkflow @Inject constructor(
         var currentContext = context
         var state = AgentSessionState()
         var currentTools = tools
+        // Chat mode is capped per user turn: count the tool calls executed in this turn (the history of earlier turns is not counted).
+        var chatToolCallsThisTurn = 0
         val actionQueue = ArrayDeque<AgentAction>()
         // The mode reminder is only injected once with the latest user message when the mode changes (without entering the system to avoid system prefix changes interrupting the cache when switching).
         val modeReminder = takeModeReminderIfChanged(currentContext.sessionId, currentContext.mode)
@@ -609,12 +622,18 @@ class StatefulAgentWorkflow @Inject constructor(
                         try {
                             // Process the image according to the visual capabilities of the actual model before sending (same as execute path).
                             val supportsVision = activeModelSupportsVision(currentContext.sessionId)
+                            // Chat mode tool cap: once the turn used all its calls, the rest of the turn runs without tools
+                            // so the model must close the turn with text instead of starting new work.
+                            val chatCapReached = currentContext.appMode == AppMode.CHAT &&
+                                chatToolCallsThisTurn >= ChatModeLimits.MAX_TOOL_CALLS_PER_TURN
+                            val callTools = if (chatCapReached) emptyList() else currentTools
+                            val callSystemPrompt = if (chatCapReached) systemPrompt + CHAT_TOOL_CAP_NOTICE else systemPrompt
                             val messagesToSend = withSkillHint(
                                 sanitizeImagesForModel(compactedMessages, supportsVision),
                                 currentContext,
-                                currentTools
+                                callTools
                             )
-                            providerInUse.completeStream(systemPrompt, messagesToSend, currentTools, currentContext.reasoningEffort).collect { chunk ->
+                            providerInUse.completeStream(callSystemPrompt, messagesToSend, callTools, currentContext.reasoningEffort).collect { chunk ->
                                 when (chunk) {
                                     is AIStreamChunk.TextDelta -> {
                                         if (ttfbElapsed == null) ttfbElapsed = SystemClock.elapsedRealtime() - callStartElapsed
@@ -830,6 +849,7 @@ class StatefulAgentWorkflow @Inject constructor(
                         // Execute this batch of approved tools in parallel. First record the checkpoint in a unified manner (snapshot before editFile/writeFile modification),
                         // Execute in parallel again; the mode switching check is processed serially in the main coroutine after the results are collected (planApproval singleton).
                         val toolCalls = effect.toolCalls
+                        chatToolCallsThisTurn += toolCalls.size
                         toolCalls.forEach { toolCall ->
                             if (toolCall.name == "editFile" || toolCall.name == "writeFile") {
                                 (toolCall.arguments["path"] as? JsonPrimitive)?.contentOrNull?.let { path ->

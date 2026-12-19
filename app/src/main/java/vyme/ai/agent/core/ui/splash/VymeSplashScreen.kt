@@ -21,8 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -87,31 +85,19 @@ fun VymeSplashScreen(
             .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.Center,
     ) {
-        Box(
+        // No halo behind the mark: the logo sits directly on the page background, at the size of the mascot on
+        // the chat page (a touch larger here, because the launcher art carries its own safe-area padding).
+        Image(
+            painter = painterResource(R.mipmap.ic_launcher_foreground),
+            contentDescription = null,
             modifier = Modifier
-                .size(240.dp)
+                .size(176.dp)
                 .graphicsLayer {
                     alpha = logoAlpha
                     scaleX = logoScale
                     scaleY = logoScale
-                }
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.04f),
-                            Color.Transparent,
-                        ),
-                    )
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(
-                painter = painterResource(R.mipmap.ic_launcher_foreground),
-                contentDescription = null,
-                modifier = Modifier.size(132.dp),
-            )
-        }
+                },
+        )
 
         Column(
             modifier = Modifier

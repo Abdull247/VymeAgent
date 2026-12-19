@@ -6,6 +6,7 @@ import vyme.ai.agent.feature.agent.domain.container.ContainerInstaller
 import vyme.ai.agent.feature.agent.domain.memory.MemoryRepository
 import vyme.ai.agent.feature.agent.domain.memory.MemoryScope
 import vyme.ai.agent.feature.agent.domain.model.AgentContext
+import vyme.ai.agent.feature.agent.domain.model.AppMode
 import vyme.ai.agent.feature.agent.domain.skill.Skill
 import vyme.ai.agent.feature.agent.domain.skill.SkillListFormatter
 import vyme.ai.agent.feature.agent.domain.skill.SkillRelevanceMatcher
@@ -282,7 +283,23 @@ class SystemPromptProvider @Inject constructor(
         )
 
         // 4. Compress the extra blank lines left by the expansion of the empty list; put the stable baseline first and concentrate the dynamic content in the last fragment, which is beneficial to KV Cache.
-        return collapseBlankLines(staticContent)
+        // The sidebar personality (Chat companion / Code agent) closes the prompt so the model knows where it runs and what the Chat tool cap is.
+        return collapseBlankLines(staticContent + buildPersonality(agentContext))
+    }
+
+    /**
+     * Personality of the active sidebar surface: `agent/chat-mode.md` on Chat, `agent/code-mode.md` on Code.
+     * Read from disk on each build so a `prompts.custom/` override takes effect without a restart.
+     */
+    private fun buildPersonality(ctx: AgentContext): String {
+        val file = if (ctx.appMode == AppMode.CHAT) CHAT_MODE_FILE else CODE_MODE_FILE
+        val content = runCatching { resolvePrompt(file) }
+            .onFailure { FileLogger.w(TAG, "Failed to read personality fragment $file: ${it.message}", it) }
+            .getOrNull()
+            ?.replace(LEADING_COMMENT, "")
+            ?.trim()
+            .orEmpty()
+        return if (content.isEmpty()) "" else "\n\n$content"
     }
 
     /**
@@ -461,6 +478,9 @@ class SystemPromptProvider @Inject constructor(
         const val CLAUDE_FILE = "CLAUDE.md"
         const val SUBAGENT_BASE_FILE = "agent/subagent-base.md"
         const val SUBAGENT_CONTEXT_FILE = "agent/subagent-context.md"
+        /** Sidebar personalities: Chat is the light companion, Code is the engineering agent. */
+        const val CHAT_MODE_FILE = "agent/chat-mode.md"
+        const val CODE_MODE_FILE = "agent/code-mode.md"
         const val MAX_AGENTS_CHARS = 32_000
         /** The upper limit of the number of session-level cache keys: Once exceeded, the entire cache is cleared to prevent long-term accumulation; the number of normal sessions is much smaller than this. */
         const val SOURCE_CACHE_LIMIT = 32

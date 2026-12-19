@@ -12,6 +12,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -127,7 +128,14 @@ fun VymeMascot(
                 if (accessible) {
                     Modifier
                         .clip(CircleShape)
-                        .clickable(role = Role.Button, onClick = onClick!!)
+                        // Tap still greets the user, but without the click ripple: the empty chat page keeps the
+                        // mascot purely animated, so no grey circle flashes over the artwork.
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onClick!!
+                        )
                         .semantics { contentDescription = description }
                 } else {
                     Modifier

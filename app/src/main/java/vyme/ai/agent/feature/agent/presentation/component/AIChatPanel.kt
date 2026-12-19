@@ -1,6 +1,7 @@
 package vyme.ai.agent.feature.agent.presentation.component
 
 import vyme.ai.agent.feature.agent.domain.model.AppMode
+import vyme.ai.agent.feature.agent.domain.model.ChatModeLimits
 import androidx.compose.ui.res.painterResource
 import androidx.compose.animation.togetherWith
 import android.content.ClipData
@@ -18,6 +19,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -25,6 +27,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
@@ -215,6 +218,9 @@ internal data class TurnHeaderState(
  * The subordination relationship cannot be seen; the entire member line is indented by one level, the group header is the parent, and the member line is the child, so the hierarchy is clearly identifiable at a glance.
  * Fixed 16dp (no need to use [Spacing.lg]: it is only 14dp at compact density, and the indentation will increase or decrease depending on the screen shape).
  */
+/** Duration of the fade/placement animation of a chat list item (a new step, tool row or message). */
+private const val CHAT_ITEM_ANIM_MS = 240
+
 private val ToolGroupMemberPadding = PaddingValues(start = 16.dp)
 
 /**
@@ -795,6 +801,24 @@ fun AIChatPanel(
             chatMode = appMode == AppMode.CHAT,
         )
     }
+    // Chat mode cap: tool calls of the current turn (everything after the last real user message).
+    // The count drives the "almost at the cap" banner; the workflow stops handing out tools at the hard cap.
+    val chatTurnToolCalls = remember(messages, appMode) {
+        if (appMode != AppMode.CHAT) {
+            0
+        } else {
+            val lastUser = messages.indexOfLast { it.role == MessageRole.USER && !it.isBackgroundNotification }
+            messages.drop(lastUser + 1).count { it.role == MessageRole.TOOL }
+        }
+    }
+    // Dismissed by the X of the banner. Reset on a new session or when a new turn starts below the threshold.
+    var chatCapBannerDismissed by remember(currentSessionId) { mutableStateOf(false) }
+    LaunchedEffect(chatTurnToolCalls) {
+        if (chatTurnToolCalls < ChatModeLimits.WARN_AT_TOOL_CALLS) chatCapBannerDismissed = false
+    }
+    val showChatCapBanner = appMode == AppMode.CHAT &&
+        chatTurnToolCalls >= ChatModeLimits.WARN_AT_TOOL_CALLS &&
+        !chatCapBannerDismissed
     // The total time spent on each round of tasks (sent by the user → the AI ​​​​finishes this round) and the total token are only hung under the assistant bubble at the end of the round.
     val taskDurations = remember(messages, isBusy) {
         computeTaskDurations(messages, lastTurnFinished = !isBusy)
@@ -1368,9 +1392,15 @@ fun AIChatPanel(
                 val stepRunning = steps.any {
                     it is StepEntry.Tool && (it.message.id in runningToolIds || it.message.isToolRunning(null))
                 }
+                // Only the last entry counts: the row shows the thinking glyph while that tool runs, and the earlier
+                // tools keep their own status icon so a finished step does not light up again.
+                val lastStep = steps.lastOrNull()
+                val lastToolRunning = lastStep is StepEntry.Tool &&
+                    (lastStep.message.id in runningToolIds || lastStep.message.isToolRunning(null))
                 ToolStepRow(
                     entries = steps,
                     running = stepRunning,
+                    lastToolRunning = lastToolRunning,
                     onClick = { openStepKey = item.key }
                 )
             }
@@ -1561,7 +1591,19 @@ fun AIChatPanel(
                         )
                     ) {
                         itemsIndexed(chatItems, key = { _, item -> item.key }, contentType = { _, item -> item.contentType }) { _, item ->
-                            RenderChatItem(item)
+                            // Fade + slide entries in and animate the placement of the rest, so a new tool/step lands
+                            // smoothly instead of snapping the list to its new height.
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .animateItem(
+                                        fadeInSpec = tween(CHAT_ITEM_ANIM_MS, easing = FastOutSlowInEasing),
+                                        fadeOutSpec = tween(160, easing = FastOutSlowInEasing),
+                                        placementSpec = tween(CHAT_ITEM_ANIM_MS, easing = FastOutSlowInEasing)
+                                    )
+                            ) {
+                                RenderChatItem(item)
+                            }
                         }
                         // Tail item: Thought bubbles and status tails are merged into the same permanently mounted item, and neither is added or deleted according to status.
                         // If totalItemsCount suddenly increases or decreases when thinking about the start/end or streaming start/end, LazyColumn will
@@ -1650,7 +1692,14 @@ fun AIChatPanel(
                             // Busy status indicator: Displayed when there is no text/thought streaming output, not compressing, pop-up window without permission, or query pending.
                             // When the tool is executing or the model is preparing the tool, the copy will be dynamically presented by thinkingLabel into the corresponding scene (such as "Reading file");
                             // When there is neither flow nor specific tools, the bottom screen displays "Thinking".
-                            val showThinking = !showReasoning && !showStreaming && !isCompacting && isBusy && pendingPermission == null && pendingQuestion == null
+                            // In Chat mode a running tool is drawn inside its step row (with the thinking glyph and the
+                            // running copy), so the generic thinking tail below would be a second, duplicate row.
+                            val runningToolInLastStep = appMode == AppMode.CHAT && chatItems.lastOrNull()?.stepEntries?.let { entries ->
+                                val last = entries.lastOrNull()
+                                last is StepEntry.Tool && (last.message.id in runningToolIds || last.message.isToolRunning(null))
+                            } == true
+                            val showThinking = !showReasoning && !showStreaming && !isCompacting && isBusy &&
+                                pendingPermission == null && pendingQuestion == null && !runningToolInLastStep
                             val showRetrying = retryState != null && isBusy && !isCompacting && !showStreaming && !showReasoning
                             val showKeySwitched = keySwitchState != null && isBusy && !isCompacting && !showStreaming && !showReasoning
                             val tailKind = when {
@@ -1951,27 +2000,48 @@ fun AIChatPanel(
             // Avoid increasing the height of the bottom bar and causing the message list to be pushed up.
             // When the user slides up and down the message list, the transparency will be weakened without blocking the reading line of sight.
             val permissionForPanel = rememberLastNonNull(pendingPermission)
-            AnimatedVisibility(
-                visible = pendingPermission != null,
+            // One bottom column owns both floating panels: the Chat cap warning sits directly above the permission
+            // panel when both are visible, and neither of them pushes the message list up.
+            Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(bottom = with(LocalDensity.current) { barTopOffsetPx.toDp() } + Spacing.xs),
-                enter = fadeIn(tween(220)) +
-                        slideInVertically(tween(220)) { it / 3 } +
-                        scaleIn(initialScale = 0.96f, animationSpec = tween(220)),
-                exit = fadeOut(tween(160)) +
-                       slideOutVertically(tween(160)) { it / 3 } +
-                       scaleOut(targetScale = 0.96f, animationSpec = tween(160))
+                    .padding(bottom = with(LocalDensity.current) { barTopOffsetPx.toDp() } + Spacing.xs)
             ) {
-                permissionForPanel?.let { request ->
-                    ToolPermissionPanel(
-                        request = request,
-                        onChoice = { choice -> viewModel.resolveToolPermission(request.id, choice) },
-                        sessionTitle = pendingPermissionSessionTitle,
-                        forceCollapse = dashboardCollapseActive,
-                        isScrolling = listState.isScrollInProgress
-                    )
+                AnimatedVisibility(
+                    visible = showChatCapBanner,
+                    enter = fadeIn(tween(200)) + slideInVertically(tween(200)) { it / 4 },
+                    exit = fadeOut(tween(150)) + slideOutVertically(tween(150)) { it / 4 }
+                ) {
+                    Column {
+                        ChatModeToolCapBanner(
+                            usedCalls = chatTurnToolCalls,
+                            maxCalls = ChatModeLimits.MAX_TOOL_CALLS_PER_TURN,
+                            onSwitchToCode = { viewModel.setAppMode(AppMode.CODE) },
+                            onDismiss = { chatCapBannerDismissed = true }
+                        )
+                        // Gap only while the permission panel is below it, otherwise the strip floats on its own.
+                        if (pendingPermission != null) Spacer(Modifier.height(Spacing.xs))
+                    }
+                }
+                AnimatedVisibility(
+                    visible = pendingPermission != null,
+                    enter = fadeIn(tween(220)) +
+                            slideInVertically(tween(220)) { it / 3 } +
+                            scaleIn(initialScale = 0.96f, animationSpec = tween(220)),
+                    exit = fadeOut(tween(160)) +
+                           slideOutVertically(tween(160)) { it / 3 } +
+                           scaleOut(targetScale = 0.96f, animationSpec = tween(160))
+                ) {
+                    permissionForPanel?.let { request ->
+                        ToolPermissionPanel(
+                            request = request,
+                            onChoice = { choice -> viewModel.resolveToolPermission(request.id, choice) },
+                            sessionTitle = pendingPermissionSessionTitle,
+                            forceCollapse = dashboardCollapseActive,
+                            isScrolling = listState.isScrollInProgress
+                        )
+                    }
                 }
             }
 
@@ -1986,7 +2056,8 @@ fun AIChatPanel(
                     fastScrollLingering = false
                 }
             }
-            if (pendingPermission == null) {
+            // The shortcut button also hides while the cap warning is up: the warning is wide and both would collide.
+            if (pendingPermission == null && !showChatCapBanner) {
                 ScrollToBottomButton(
                     showScrollIcon = fastScrollLingering && isFarFromBottom,
                     onFilesClick = onOpenFiles,
