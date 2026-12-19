@@ -344,3 +344,19 @@ jobs:
             dist/vyme-universal-*mapping.txt.gz
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Automatic upload of the signed APKs to the release topic of the Telegram group:
+      # https://t.me/vyme_agent/3 . Needs TELEGRAM_BOT_TOKEN; a file above the Bot API limit
+      # (49 MB) is replaced by a message with the GitHub release link.
+      - name: Upload release APKs to Telegram
+        if: success()
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '@vyme_agent' }}
+          TELEGRAM_THREAD_ID: '3'
+          TELEGRAM_FALLBACK_URL: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ steps.release.outputs.tag }}
+        run: |
+          bash scripts/notify-telegram.sh \
+            "Vyme ${{ steps.release.outputs.tag }}" \
+            dist/vyme-universal-*.apk dist/vyme-arm64-*.apk dist/vyme-x86_64-*.apk

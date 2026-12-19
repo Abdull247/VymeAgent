@@ -243,3 +243,19 @@ jobs:
           path: dist/vyme-universal-beta-*-bundle.zip
           archive: false
           if-no-files-found: error
+
+      # Automatic upload of every main build to the debug topic of the Telegram group:
+      # https://t.me/vyme_agent/2 . Needs the TELEGRAM_BOT_TOKEN secret; while the secret is
+      # missing the script only prints a warning, so the build stays green.
+      - name: Upload beta APK to Telegram
+        if: success()
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '@vyme_agent' }}
+          TELEGRAM_THREAD_ID: '2'
+          TELEGRAM_FALLBACK_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          bash scripts/notify-telegram.sh \
+            "Vyme beta ${GITHUB_SHA::7}" \
+            dist/vyme-universal-beta-*.apk
