@@ -283,14 +283,28 @@ internal val LightColorScheme = lightColorScheme(
     onErrorContainer = Color(0xFF7F1D1D)
 )
 
+/**
+ * Project fonts for every screen, not only the chat: the theme carries the families, so settings,
+ * terminal, editor and dialogs inherit them without touching each file.
+ * Headings use the serif face, body text the sans face, buttons and labels the interface face.
+ */
 private val AppTypography = Typography().run {
     copy(
-        headlineSmall = headlineSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
-        titleLarge = titleLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
-        titleMedium = titleMedium.copy(fontWeight = FontWeight.SemiBold),
-        bodyLarge = bodyLarge.copy(lineHeight = 24.sp),
-        bodyMedium = bodyMedium.copy(lineHeight = 21.sp),
-        labelLarge = labelLarge.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.sp)
+        displayLarge = displayLarge.copy(fontFamily = AppFonts.Display),
+        displayMedium = displayMedium.copy(fontFamily = AppFonts.Display),
+        displaySmall = displaySmall.copy(fontFamily = AppFonts.Display),
+        headlineLarge = headlineLarge.copy(fontFamily = AppFonts.Serif, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
+        headlineMedium = headlineMedium.copy(fontFamily = AppFonts.Serif, fontWeight = FontWeight.SemiBold),
+        headlineSmall = headlineSmall.copy(fontFamily = AppFonts.Serif, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
+        titleLarge = titleLarge.copy(fontFamily = AppFonts.Serif, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
+        titleMedium = titleMedium.copy(fontFamily = AppFonts.Serif, fontWeight = FontWeight.SemiBold),
+        titleSmall = titleSmall.copy(fontFamily = AppFonts.Serif, fontWeight = FontWeight.Medium),
+        bodyLarge = bodyLarge.copy(fontFamily = AppFonts.Sans, lineHeight = 24.sp),
+        bodyMedium = bodyMedium.copy(fontFamily = AppFonts.Sans, lineHeight = 21.sp),
+        bodySmall = bodySmall.copy(fontFamily = AppFonts.Sans),
+        labelLarge = labelLarge.copy(fontFamily = AppFonts.Interface, fontWeight = FontWeight.Medium, letterSpacing = 0.sp),
+        labelMedium = labelMedium.copy(fontFamily = AppFonts.Interface),
+        labelSmall = labelSmall.copy(fontFamily = AppFonts.Interface)
     )
 }
 

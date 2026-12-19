@@ -2137,6 +2137,8 @@ fun AIChatPanel(
                 },
                 selectionSendEnabled = profileQuestion?.answerStyle == OnboardingAnswerStyle.CHOICE &&
                     profileChoices.isNotEmpty(),
+                // Onboarding hides the tools; they unfold once the profile is complete.
+                toolsVisible = profileOnboarding is PersonalOnboardingState.Completed,
                 modifier = Modifier
                     .fillMaxWidth()
                     .onboardingTarget(OnboardingStep.SEND_MESSAGE)

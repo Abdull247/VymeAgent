@@ -231,6 +231,11 @@ internal fun ChatInputBar(
     selectionSlot: (@Composable () -> Unit)? = null,
     /** Enables the send button without text: the user picked chips instead of typing. */
     selectionSendEnabled: Boolean = false,
+    /**
+     * Shows the composer tools (plus, model, reasoning). False during onboarding: the tools stay
+     * composed but folded away, then unfold when the profile is complete.
+     */
+    toolsVisible: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val hasContent = value.isNotBlank() || pendingAttachments.isNotEmpty() || selectionSendEnabled
@@ -566,6 +571,14 @@ internal fun ChatInputBar(
                     }
                     }
 
+                    // Tools unfold once onboarding is done: plus, model and reasoning slide in together.
+                    val toolsReveal by animateFloatAsState(
+                        targetValue = if (toolsVisible) 1f else 0f,
+                        animationSpec = tween(220),
+                        label = "composer-tools-reveal"
+                    )
+                    val toolsFraction = if (selectionMode) 0f else toolsReveal
+
                     Row(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
@@ -573,9 +586,16 @@ internal fun ChatInputBar(
                             .height(INPUT_BAR_SLOT),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (!selectionMode) {
-                        Box(modifier = Modifier.size(INPUT_BAR_SLOT), contentAlignment = Alignment.Center) {
-                            PlusButton(onClick = { showPlusMenu = true })
+                        Box(
+                            modifier = Modifier
+                                .width(INPUT_BAR_SLOT * toolsFraction)
+                                .height(INPUT_BAR_SLOT),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            // Stays composed while hidden so the plus menu keeps its anchor.
+                            RevealSlot(toolsFraction) {
+                                PlusButton(onClick = { showPlusMenu = true })
+                            }
                             if (showPlusMenu) {
                                 ChatPlusMenu(
                                     workspaceViewModel = workspaceViewModel,
@@ -591,10 +611,9 @@ internal fun ChatInputBar(
                                 )
                             }
                         }
-                        }
 
                         // Stays composed while hidden, so an open model sheet isn't torn down.
-                        RevealSlot(if (selectionMode) 0f else expand) {
+                        RevealSlot(toolsFraction) {
                             ModelIconButton(
                                 provider = activeProvider,
                                 providers = providers,
@@ -616,7 +635,7 @@ internal fun ChatInputBar(
                                     ?.let { ReasoningEffort.fromValues(it) }
                             }.orEmpty().ifEmpty { ReasoningEffort.entries }
                         }
-                        RevealSlot(if (selectionMode) 0f else expand) {
+                        RevealSlot(toolsFraction) {
                             ReasoningEffortSelector(
                                 effort = reasoningEffort,
                                 availableEfforts = availableEfforts,
