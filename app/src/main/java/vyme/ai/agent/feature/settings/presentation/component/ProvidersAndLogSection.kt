@@ -75,12 +75,12 @@ internal fun ProvidersSection(
             .padding(horizontal = Spacing.lg)
             .padding(bottom = Spacing.xl),
         contentPadding = PaddingValues(top = Spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         itemsIndexed(
             items = providers,
             key = { _, provider -> provider.id }
-        ) { _, provider ->
+        ) { index, provider ->
             ReorderableItem(
                 state = reorderableState,
                 key = provider.id
@@ -97,7 +97,7 @@ internal fun ProvidersSection(
                     label = "providerDragElevation"
                 )
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = providerRowShape(index, providers.lastIndex),
                     color = MaterialTheme.semanticColors.cardSurface,
                     shadowElevation = dragElevation,
                     modifier = Modifier
@@ -246,4 +246,13 @@ fun ProviderItem(
             )
         }
     }
+}
+
+/** Settings-menu style grouped shape: large outer corners on the first/last row, small inner corners. */
+private fun providerRowShape(index: Int, lastIndex: Int): RoundedCornerShape {
+    val big = 28.dp
+    val small = 4.dp
+    val top = if (index == 0) big else small
+    val bottom = if (index == lastIndex) big else small
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
 }

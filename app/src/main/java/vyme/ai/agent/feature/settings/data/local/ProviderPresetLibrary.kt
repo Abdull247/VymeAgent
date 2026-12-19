@@ -41,6 +41,15 @@ object ProviderPresetLibrary {
 
     private val json = Json { ignoreUnknownKeys = true }
 
+    /** Built-in default pinned at the top of the add-provider menu (no logo yet). Fill baseUrl in. */
+    val ERROR404_APIS = ProviderPreset(
+        id = "error404apis",
+        name = "Error404Apis",
+        type = "OPENAI",
+        baseUrl = "",
+        isRecommended = true
+    )
+
     @Volatile
     private var cached: List<ProviderPreset>? = null
 

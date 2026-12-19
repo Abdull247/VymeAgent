@@ -313,6 +313,12 @@ fun SettingsScreen(
     var editingProvider by remember { mutableStateOf<AIProviderConfig?>(null) }
     var showAddProviderSheet by remember { mutableStateOf(false) }
     var providerPresetPrefill by remember { mutableStateOf<ProviderPreset?>(null) }
+    val openProviderEditor: (ProviderPreset?) -> Unit = { preset ->
+        showAddProviderSheet = false
+        editingProvider = null
+        providerPresetPrefill = preset
+        section = SettingsSection.ProviderEditor
+    }
     var showMcpDialog by remember { mutableStateOf(false) }
     var editingMcp by remember { mutableStateOf<McpServerEntry?>(null) }
 
@@ -687,6 +693,69 @@ fun SettingsScreen(
                 }
             }
 
+            // Narrow screens: AI Vendors gets the same large collapsing top bar as the settings home.
+            current == SettingsSection.Providers && !expanded -> {
+                val collapseBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+                Scaffold(
+                    modifier = Modifier.nestedScroll(collapseBehavior.nestedScrollConnection),
+                    containerColor = settingsPageBackground(),
+                    topBar = {
+                        androidx.compose.material3.LargeTopAppBar(
+                            title = {
+                                Text(
+                                    text = stringResource(SettingsSection.Providers.titleRes),
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                                )
+                            },
+                            navigationIcon = {
+                                IconButton(
+                                    onClick = { section = SettingsSection.Menu },
+                                    modifier = Modifier
+                                        .padding(start = 8.dp)
+                                        .size(44.dp)
+                                        .background(
+                                            MaterialTheme.semanticColors.cardSurface,
+                                            androidx.compose.foundation.shape.CircleShape
+                                        )
+                                ) {
+                                    Icon(FeatherIcons.ArrowLeft, contentDescription = stringResource(R.string.common_back))
+                                }
+                            },
+                            actions = {
+                                ProvidersAddAction(
+                                    visible = showAddProviderSheet,
+                                    onOpen = { showAddProviderSheet = true },
+                                    onDismiss = { showAddProviderSheet = false },
+                                    onSelectCustom = { openProviderEditor(null) },
+                                    onSelectOfficial = { openProviderEditor(it) },
+                                    modifier = Modifier.onboardingTarget(OnboardingStep.PROVIDER_ADD)
+                                )
+                            },
+                            colors = TopAppBarDefaults.topAppBarColors(
+                                containerColor = settingsPageBackground(),
+                                scrolledContainerColor = settingsPageBackground(),
+                                titleContentColor = MaterialTheme.colorScheme.onBackground
+                            ),
+                            scrollBehavior = collapseBehavior
+                        )
+                    }
+                ) { padding ->
+                    Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+                        ProvidersSection(
+                            providers = providers,
+                            onEdit = {
+                                editingProvider = it
+                                section = SettingsSection.ProviderEditor
+                            },
+                            onDelete = { viewModel.deleteProvider(it.id) },
+                            onReorder = { fromIndex, toIndex ->
+                                viewModel.reorderProviders(fromIndex, toIndex)
+                            }
+                        )
+                    }
+                }
+            }
+
             else -> {
             // The storage top-bar refresh button and the page content must share one ViewModel, so it is created in this branch;
             // its constructor triggers a full storage scan, so it cannot live at SettingsScreen top level (that would rescan on every settings entry).
@@ -750,15 +819,14 @@ fun SettingsScreen(
                 },
                 actions = {
                     when (current) {
-                        SettingsSection.Providers -> IconButton(
-                            onClick = {
-                                providerPresetPrefill = null
-                                showAddProviderSheet = true
-                            },
+                        SettingsSection.Providers -> ProvidersAddAction(
+                            visible = showAddProviderSheet,
+                            onOpen = { showAddProviderSheet = true },
+                            onDismiss = { showAddProviderSheet = false },
+                            onSelectCustom = { openProviderEditor(null) },
+                            onSelectOfficial = { openProviderEditor(it) },
                             modifier = Modifier.onboardingTarget(OnboardingStep.PROVIDER_ADD)
-                        ) {
-                            Icon(FeatherIcons.Plus, contentDescription = stringResource(R.string.settings_add_provider))
-                        }
+                        )
                         SettingsSection.Mcp -> {
                             IconButton(onClick = { viewModel.reloadMcp() }) {
                                 if (mcpReloading) {
@@ -1323,23 +1391,6 @@ fun SettingsScreen(
         )
     }
 
-    if (showAddProviderSheet) {
-        ProviderPresetSheet(
-            onDismiss = { showAddProviderSheet = false },
-            onSelectCustom = {
-                showAddProviderSheet = false
-                editingProvider = null
-                providerPresetPrefill = null
-                section = SettingsSection.ProviderEditor
-            },
-            onSelectOfficial = { preset ->
-                showAddProviderSheet = false
-                editingProvider = null
-                providerPresetPrefill = preset
-                section = SettingsSection.ProviderEditor
-            }
-        )
-    }
 
     if (showSkillAddSheet) {
         SkillAddSheet(
