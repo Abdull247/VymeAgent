@@ -77,17 +77,18 @@ class E2bClient @Inject constructor() {
             put("timeout", timeoutSec.coerceIn(MIN_LIFETIME_SEC, MAX_LIFETIME_SEC))
             put("metadata", buildJsonObject { put("app", "vyme") })
         }
-        requestJson(config, "POST", "/sandboxes", body)
+        requestJson(config, "POST", "/sandboxes", body).jsonObject
     }
 
     suspend fun getSandbox(config: E2bConfig, sandboxId: String): JsonObject =
-        withContext(Dispatchers.IO) { requestJson(config, "GET", "/sandboxes/$sandboxId") }
+        withContext(Dispatchers.IO) { requestJson(config, "GET", "/sandboxes/$sandboxId").jsonObject }
 
     suspend fun listSandboxes(config: E2bConfig): JsonArray = withContext(Dispatchers.IO) {
         val el = requestJson(config, "GET", "/sandboxes")
+        val obj = el as? JsonObject
         (el as? JsonArray)
-            ?: (el.jsonObject["sandboxes"] as? JsonArray)
-            ?: (el.jsonObject["data"] as? JsonArray)
+            ?: (obj?.get("sandboxes") as? JsonArray)
+            ?: (obj?.get("data") as? JsonArray)
             ?: JsonArray(emptyList())
     }
 
