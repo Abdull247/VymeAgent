@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -27,7 +28,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -46,7 +50,6 @@ import compose.icons.FeatherIcons
 import compose.icons.feathericons.File
 import compose.icons.feathericons.Menu
 import compose.icons.feathericons.Plus
-import compose.icons.feathericons.Send
 import compose.icons.feathericons.Smartphone
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,6 +63,7 @@ fun ProjectsScreen(
     viewModel: WorkspaceViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     val workspaces by viewModel.workspaces.collectAsStateWithLifecycle()
     val current by viewModel.current.collectAsStateWithLifecycle()
     val initError by viewModel.initError.collectAsStateWithLifecycle()
@@ -108,10 +112,12 @@ fun ProjectsScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = {}) {
+                    IconButton(onClick = { runCatching { uriHandler.openUri(TELEGRAM_GROUP_URL) } }) {
                         Icon(
-                            FeatherIcons.Send,
-                            contentDescription = stringResource(R.string.projects_telegram)
+                            painter = painterResource(R.drawable.ic_telegram),
+                            contentDescription = stringResource(R.string.projects_telegram),
+                            modifier = Modifier.size(22.dp),
+                            tint = Color.Unspecified
                         )
                     }
                 }
@@ -201,3 +207,6 @@ private fun workspaceDisplayPath(workspace: Workspace): String = when (workspace
     WorkspaceType.INTERNAL -> "projects/${workspace.name}"
     WorkspaceType.EXTERNAL_LOCAL, WorkspaceType.REMOTE -> workspace.path
 }
+
+/** Telegram group of the project: the top-bar Telegram mark opens it. */
+private const val TELEGRAM_GROUP_URL = "https://t.me/vyme_agent"
