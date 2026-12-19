@@ -170,3 +170,20 @@ jobs:
       # running all 6 flavor variants would just recompile the same code for no extra coverage.
       - name: Run unit tests
         run: ./gradlew :app:testUniversalDebugUnitTest --build-cache --parallel
+
+      # Automatic upload of every green main build to the debug topic of the Telegram group:
+      # https://t.me/vyme_agent/2 . Needs the TELEGRAM_BOT_TOKEN secret; while the secret is
+      # missing, or the Bot API refuses, the script only prints a warning, so the build stays green.
+      # Pull requests are skipped so that no branch build reaches the group.
+      - name: Upload debug APK to Telegram
+        if: success() && github.event_name != 'pull_request'
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '@vyme_agent' }}
+          TELEGRAM_THREAD_ID: '2'
+          TELEGRAM_FALLBACK_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          bash scripts/notify-telegram.sh \
+            "Vyme debug ${GITHUB_SHA::7}" \
+            dist/vyme-universal-debug-*.apk
