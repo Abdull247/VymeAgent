@@ -54,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.input.nestedScroll.nestedScroll
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
@@ -644,6 +645,47 @@ fun SettingsScreen(
                 RemoteEnvironmentsScreen(
                     onNavigateBack = { section = SettingsSection.Menu }
                 )
+
+            // Narrow-screen home: large collapsing top bar (big bold title shrinks into the small bar while scrolling).
+            current == SettingsSection.Menu && !expanded -> {
+                val collapseBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+                Scaffold(
+                    modifier = Modifier.nestedScroll(collapseBehavior.nestedScrollConnection),
+                    containerColor = settingsPageBackground(),
+                    topBar = {
+                        androidx.compose.material3.LargeTopAppBar(
+                            title = {
+                                Text(
+                                    text = stringResource(R.string.settings_title),
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                                )
+                            },
+                            navigationIcon = {
+                                IconButton(
+                                    onClick = onNavigateBack,
+                                    modifier = Modifier
+                                        .padding(start = 8.dp)
+                                        .size(44.dp)
+                                        .background(
+                                            MaterialTheme.semanticColors.cardSurface,
+                                            androidx.compose.foundation.shape.CircleShape
+                                        )
+                                ) {
+                                    Icon(FeatherIcons.ArrowLeft, contentDescription = stringResource(R.string.common_back))
+                                }
+                            },
+                            colors = TopAppBarDefaults.topAppBarColors(
+                                containerColor = settingsPageBackground(),
+                                scrolledContainerColor = settingsPageBackground(),
+                                titleContentColor = MaterialTheme.colorScheme.onBackground
+                            ),
+                            scrollBehavior = collapseBehavior
+                        )
+                    }
+                ) { padding ->
+                    Box(modifier = Modifier.fillMaxSize().padding(padding)) { menuBody() }
+                }
+            }
 
             else -> {
             // The storage top-bar refresh button and the page content must share one ViewModel, so it is created in this branch;
@@ -1633,19 +1675,17 @@ internal fun SettingsMenu(
             .fillMaxSize()
             .verticalScroll(scrollState)
             .padding(horizontal = Spacing.lg)
-            .padding(bottom = Spacing.xl),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+            .padding(top = Spacing.sm, bottom = Spacing.xl),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         // -- General --
-        SettingsGroupHeader(text = stringResource(R.string.settings_category_general))
-        SettingsGroup {
-            SettingsRow(
+        MenuGroup {
+            MenuRow(
                 icon = FeatherIcons.Sliders,
                 title = stringResource(SettingsSection.General.titleRes),
                 onClick = { onOpen(SettingsSection.General) }
             )
-            SettingsDivider()
-            SettingsRow(
+            MenuRow(
                 icon = FeatherIcons.Moon,
                 title = stringResource(R.string.settings_theme_title),
                 onClick = onOpenThemeSheet,
@@ -1662,8 +1702,7 @@ internal fun SettingsMenu(
                     )
                 }
             )
-            SettingsDivider()
-            SettingsRow(
+            MenuRow(
                 icon = FeatherIcons.Terminal,
                 title = stringResource(R.string.terminal_settings_title),
                 onClick = onOpenTerminalSettingsSheet,
@@ -1675,8 +1714,7 @@ internal fun SettingsMenu(
                     )
                 }
             )
-            SettingsDivider()
-            SettingsRow(
+            MenuRow(
                 icon = FeatherIcons.Image,
                 title = stringResource(R.string.settings_background_image),
                 onClick = onOpenBackgroundSheet,
@@ -1689,8 +1727,7 @@ internal fun SettingsMenu(
                     )
                 }
             )
-            SettingsDivider()
-            SettingsRow(
+            MenuRow(
                 icon = FeatherIcons.Globe,
                 title = stringResource(R.string.settings_language),
                 onClick = onOpenLanguageSheet,
@@ -1705,46 +1742,39 @@ internal fun SettingsMenu(
         }
 
         // -- AI configuration --
-        SettingsGroupHeader(text = stringResource(R.string.settings_category_ai))
-        SettingsGroup {
-            SettingsRow(
+        MenuGroup {
+            MenuRow(
                 icon = FeatherIcons.Cloud,
                 title = stringResource(SettingsSection.Providers.titleRes),
                 onClick = { onOpen(SettingsSection.Providers) },
                 modifier = Modifier.onboardingTarget(OnboardingStep.CONFIG_PROVIDER)
             )
-            SettingsDivider()
-            SettingsRow(
+            MenuRow(
                 icon = FeatherIcons.Cpu,
                 title = stringResource(SettingsSection.DefaultModels.titleRes),
                 onClick = { onOpen(SettingsSection.DefaultModels) }
             )
-            SettingsDivider()
-            SettingsRow(
+            MenuRow(
                 icon = FeatherIcons.Box,
                 title = stringResource(SettingsSection.Mcp.titleRes),
                 onClick = { onOpen(SettingsSection.Mcp) }
             )
-            SettingsDivider()
-            SettingsRow(
+            MenuRow(
                 icon = FeatherIcons.Book,
                 title = stringResource(SettingsSection.Skills.titleRes),
                 onClick = { onOpen(SettingsSection.Skills) }
             )
-            SettingsDivider()
-            SettingsRow(
+            MenuRow(
                 icon = FeatherIcons.Users,
                 title = stringResource(SettingsSection.SubAgents.titleRes),
                 onClick = { onOpen(SettingsSection.SubAgents) }
             )
-            SettingsDivider()
-            SettingsRow(
+            MenuRow(
                 icon = FeatherIcons.MessageSquare,
                 title = stringResource(SettingsSection.Prompts.titleRes),
                 onClick = { onOpen(SettingsSection.Prompts) }
             )
-            SettingsDivider()
-            SettingsRow(
+            MenuRow(
                 icon = FeatherIcons.Tool,
                 title = stringResource(SettingsSection.AvailableTools.titleRes),
                 subtitle = stringResource(R.string.settings_available_tools_subtitle),
@@ -1753,33 +1783,28 @@ internal fun SettingsMenu(
         }
 
         // -- Runtime environment --
-        SettingsGroupHeader(text = stringResource(R.string.settings_category_environment))
-        SettingsGroup {
-            SettingsRow(
+        MenuGroup {
+            MenuRow(
                 icon = FeatherIcons.Zap,
                 title = stringResource(SettingsSection.ExecutionChannel.titleRes),
                 onClick = { onOpen(SettingsSection.ExecutionChannel) }
             )
-            SettingsDivider()
-            SettingsRow(
+            MenuRow(
                 icon = FeatherIcons.HardDrive,
                 title = stringResource(SettingsSection.Container.titleRes),
                 onClick = { onOpen(SettingsSection.Container) }
             )
-            SettingsDivider()
-            SettingsRow(
+            MenuRow(
                 icon = FeatherIcons.Globe,
                 title = stringResource(SettingsSection.Proxy.titleRes),
                 onClick = { onOpen(SettingsSection.Proxy) }
             )
-            SettingsDivider()
-            SettingsRow(
+            MenuRow(
                 icon = FeatherIcons.Server,
                 title = stringResource(SettingsSection.RemoteServers.titleRes),
                 onClick = { onOpen(SettingsSection.RemoteServers) }
             )
-            SettingsDivider()
-            SettingsRow(
+            MenuRow(
                 icon = FeatherIcons.Cloud,
                 title = stringResource(SettingsSection.RemoteEnvironments.titleRes),
                 subtitle = stringResource(R.string.settings_remote_environments_subtitle),
@@ -1788,21 +1813,18 @@ internal fun SettingsMenu(
         }
 
         // -- Permissions & background --
-        SettingsGroupHeader(text = stringResource(R.string.settings_category_permissions))
-        SettingsGroup {
-            SettingsRow(
+        MenuGroup {
+            MenuRow(
                 icon = FeatherIcons.Lock,
                 title = stringResource(SettingsSection.Permissions.titleRes),
                 onClick = { onOpen(SettingsSection.Permissions) }
             )
-            SettingsDivider()
-            SettingsRow(
+            MenuRow(
                 icon = FeatherIcons.Shield,
                 title = stringResource(SettingsSection.AppPermissions.titleRes),
                 onClick = { onOpen(SettingsSection.AppPermissions) }
             )
-            SettingsDivider()
-            SettingsRow(
+            MenuRow(
                 icon = FeatherIcons.RefreshCw,
                 title = stringResource(SettingsSection.BackgroundRun.titleRes),
                 onClick = { onOpen(SettingsSection.BackgroundRun) }
@@ -1810,33 +1832,28 @@ internal fun SettingsMenu(
         }
 
         // -- Data & diagnostics --
-        SettingsGroupHeader(text = stringResource(R.string.settings_category_data))
-        SettingsGroup {
-            SettingsRow(
+        MenuGroup {
+            MenuRow(
                 icon = FeatherIcons.BarChart2,
                 title = stringResource(SettingsSection.TokenStats.titleRes),
                 onClick = { onOpen(SettingsSection.TokenStats) }
             )
-            SettingsDivider()
-            SettingsRow(
+            MenuRow(
                 icon = FeatherIcons.PieChart,
                 title = stringResource(SettingsSection.Storage.titleRes),
                 onClick = { onOpen(SettingsSection.Storage) }
             )
-            SettingsDivider()
-            SettingsRow(
+            MenuRow(
                 icon = FeatherIcons.Activity,
                 title = stringResource(SettingsSection.PerfPanel.titleRes),
                 onClick = { onOpen(SettingsSection.PerfPanel) }
             )
-            SettingsDivider()
-            SettingsRow(
+            MenuRow(
                 icon = FeatherIcons.Save,
                 title = stringResource(SettingsSection.Backup.titleRes),
                 onClick = { onOpen(SettingsSection.Backup) }
             )
-            SettingsDivider()
-            SettingsRow(
+            MenuRow(
                 icon = FeatherIcons.FileText,
                 title = stringResource(SettingsSection.Log.titleRes),
                 onClick = { onOpen(SettingsSection.Log) }
@@ -1844,21 +1861,18 @@ internal fun SettingsMenu(
         }
 
         // -- Help & about --
-        SettingsGroupHeader(text = stringResource(R.string.settings_category_help))
-        SettingsGroup {
-            SettingsRow(
+        MenuGroup {
+            MenuRow(
                 icon = FeatherIcons.BookOpen,
                 title = stringResource(R.string.settings_user_guide),
                 onClick = onOpenManual
             )
-            SettingsDivider()
-            SettingsRow(
+            MenuRow(
                 icon = FeatherIcons.Zap,
                 title = stringResource(R.string.settings_rerun_onboarding),
                 onClick = onRerunOnboarding
             )
-            SettingsDivider()
-            SettingsRow(
+            MenuRow(
                 icon = FeatherIcons.Info,
                 title = stringResource(SettingsSection.About.titleRes),
                 onClick = { onOpen(SettingsSection.About) }

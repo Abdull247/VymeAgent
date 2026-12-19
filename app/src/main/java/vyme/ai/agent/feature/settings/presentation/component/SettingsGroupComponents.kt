@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -248,3 +249,77 @@ internal fun ModelSearchField(
         }
     }
 }
+
+
+/** Menu-style group: big outer corners, thin page-coloured gaps between rows, no dividers. */
+@Composable
+internal fun MenuGroup(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp)),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+        content = content
+    )
+}
+
+/** Menu-style row: 24dp outline icon, 56dp min height, slightly rounded so the group clip gives big outer / small inner corners. */
+@Composable
+internal fun MenuRow(
+    icon: ImageVector? = null,
+    title: String,
+    onClick: (() -> Unit)? = null,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
+    subtitle: String? = null,
+    enabled: Boolean = true,
+    destructive: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    val contentColor = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(Modifier.androidx_heightIn56())
+            .clip(RoundedCornerShape(4.dp))
+            .background(MaterialTheme.semanticColors.cardSurface)
+            .let { if (onClick != null && enabled) it.clickable { onClick() } else it }
+            .padding(horizontal = Spacing.lg, vertical = 14.dp)
+            .alpha(if (enabled) 1f else 0.5f),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(Modifier.width(Spacing.lg))
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp),
+                fontWeight = FontWeight.Normal,
+                color = contentColor
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        if (trailing != null) {
+            Spacer(Modifier.width(Spacing.sm))
+            trailing.invoke(this)
+        }
+    }
+}
+
+private fun Modifier.androidx_heightIn56(): Modifier =
+    this.then(Modifier.defaultMinSize(minHeight = 56.dp))
