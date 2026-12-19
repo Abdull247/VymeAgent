@@ -29,6 +29,51 @@ Vyme Agent is a personal AI agent that runs on Android. It uses **BYOK (bring yo
 - **Extensible agent** — subagents, skills, MCP servers, memory, reusable prompts and tool permissions.
 - **Checkpoints, backup and themes** — roll back file edits, export or import encrypted backups, and customize the appearance.
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="Screenshots/chat-welcome.jpg" alt="New chat screen" width="280" /><br />
+      <sub>New chat</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="Screenshots/sidebar.jpg" alt="Sidebar with projects, tools and chats" width="280" /><br />
+      <sub>Sidebar: projects, tools and chats</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="Screenshots/file-diff.jpg" alt="Agent writes a file and shows the diff" width="280" /><br />
+      <sub>File edits with a diff</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="Screenshots/tool-permission.jpg" alt="Tool permission dialog before a file write" width="280" /><br />
+      <sub>Tool permission prompt</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="Screenshots/settings.jpg" alt="Settings screen" width="280" /><br />
+      <sub>Settings</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="Screenshots/ai-vendors.jpg" alt="AI vendors list" width="280" /><br />
+      <sub>Bring your own AI vendor</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="Screenshots/editor.jpg" alt="Code editor with Markdown file" width="280" /><br />
+      <sub>Editor with syntax highlighting</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="Screenshots/modes-menu.jpg" alt="Attach menu with Build, Plan and Ask modes" width="280" /><br />
+      <sub>Build, Plan and Ask modes</sub>
+    </td>
+  </tr>
+</table>
+
 ## Requirements
 
 - Android 8.0+ (API 26)
