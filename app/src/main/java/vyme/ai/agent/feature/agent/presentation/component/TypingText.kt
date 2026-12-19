@@ -17,10 +17,12 @@ import kotlinx.coroutines.delay
 private const val TYPING_BUDGET_MS = 700L
 
 /**
- * Text that "writes itself" when its content changes after the first composition.
+ * Text that "writes itself" only when a program rewrites it, such as the AI giving a chat its
+ * final title.
  *
- * A first composition shows the full text at once (list scrolling must not retype titles). A later
- * change, such as the AI renaming a chat, types the new title character by character.
+ * Every other change shows at once: a first composition, a session switch (the [sessionKey]
+ * resets the shown text) and the temporary title made from the first message do not type.
+ * [rewriteToken] changes only when the text must type; any other change snaps.
  */
 @Composable
 internal fun TypingText(
@@ -29,14 +31,25 @@ internal fun TypingText(
     color: Color,
     modifier: Modifier = Modifier,
     maxLines: Int = 1,
-    overflow: TextOverflow = TextOverflow.Ellipsis
+    overflow: TextOverflow = TextOverflow.Ellipsis,
+    sessionKey: Any? = null,
+    rewriteToken: Any? = null
 ) {
-    var shown by remember { mutableStateOf(text) }
+    var shown by remember(sessionKey) { mutableStateOf(text) }
+    var lastToken by remember(sessionKey) { mutableStateOf(rewriteToken) }
 
-    LaunchedEffect(text) {
-        if (text == shown) return@LaunchedEffect
-        // A pure rename replaces the whole word: type it from the start. A growing title (streaming
-        // or a longer rename) only types the new suffix.
+    LaunchedEffect(text, rewriteToken) {
+        if (text == shown) {
+            lastToken = rewriteToken
+            return@LaunchedEffect
+        }
+        val isRewrite = rewriteToken != null && rewriteToken != lastToken
+        lastToken = rewriteToken
+        if (!isRewrite) {
+            shown = text
+            return@LaunchedEffect
+        }
+        // Only the new suffix types when the rewrite extends the shown title.
         if (!text.startsWith(shown)) shown = ""
         val remaining = text.length - shown.length
         if (remaining <= 0) {

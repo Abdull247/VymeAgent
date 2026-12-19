@@ -7,7 +7,10 @@ import android.content.Intent
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.OpenableColumns
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
@@ -302,6 +305,14 @@ class AIAgentViewModel @Inject constructor(
      * It is based on its selection, and it will not be overwritten even if the task is completed and automatically folded.
      */
     val turnExpansionOverrides = mutableStateMapOf<String, Boolean>()
+
+    /**
+     * Bumped each time the AI writes the final title of a chat. The chat header types the title
+     * only on such a rewrite: the temporary title from the first message and a session switch
+     * show at once.
+     */
+    var aiTitleRewriteToken by mutableStateOf(0)
+        private set
 
     /** Record a full round of manual unfolding/folding. */
     fun setTurnExpanded(key: String, expanded: Boolean) {
@@ -1748,7 +1759,10 @@ class AIAgentViewModel @Inject constructor(
                     sessionUseCase.updateTitle(sessionId, sessionUseCase.deriveTitle(request))
                     // Use LLM asynchronously in the background to generate a more appropriate title to replace the temporary title; retain the temporary title when it fails/cannot be retrieved
                     viewModelScope.launch {
-                        agentWorkflow.generateTitle(sessionId, request)?.let { sessionUseCase.updateTitle(sessionId, it) }
+                        agentWorkflow.generateTitle(sessionId, request)?.let {
+                            sessionUseCase.updateTitle(sessionId, it)
+                            aiTitleRewriteToken += 1
+                        }
                     }
                 }
             } else {

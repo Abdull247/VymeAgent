@@ -20,6 +20,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -674,6 +675,9 @@ fun AIChatPanel(
     // When the session is changed, the scheduler is rebuilt, and the existing messages of the new session are not entered.
     val entryScheduler = remember(currentSessionId) { MessageEntryScheduler() }
     val messageEntryDelays = remember(messages, entryScheduler) { entryScheduler.schedule(messages) }
+    // Items that already played their entrance in this session. A row re-created by scrolling back
+    // must not fade in again: only the first appearance animates.
+    val enteredItemKeys = remember(currentSessionId) { mutableSetOf<String>() }
     val currentSessionState by viewModel.currentSessionState.collectAsStateWithLifecycle()
     val currentSession = currentSessionState
     val sessionTitle = currentSession?.title?.takeIf { it.isNotBlank() }
@@ -826,8 +830,8 @@ fun AIChatPanel(
     // Mentioned here (not in the LazyColumn branch) is because of the "whether the layout corresponds to the current message" determination of isFarFromBottom
     // It is needed: grouping will make the number of items ≠ the number of messages + 1, and the number of messages can no longer be used as the expected value.
     // The last round and the agent is busy = the round currently running: its folded header is expanded by default (displaying "Executing") and automatically collapsed after work is completed.
-    val activeTurnKey = remember(messages, isBusy) {
-        if (!isBusy) {
+    val activeTurnKey = remember(messages, isBusy, messagesReady) {
+        if (!isBusy || !messagesReady) {
             null
         } else {
             messages.lastOrNull { it.role == MessageRole.USER && !it.isBackgroundNotification }
@@ -1468,8 +1472,15 @@ fun AIChatPanel(
                         onToolItemToggled()
                     }
                 )
+                // The first frame of a row shows the state that is remembered for the turn: a row
+                // composed on entry opens or closes at once, and only a later change of the state
+                // (the user tapping the header, or the run finishing) animates.
+                val headerVisible = remember(header.key) { MutableTransitionState(header.expanded) }
+                LaunchedEffect(header.key, header.expanded) {
+                    if (headerVisible.targetState != header.expanded) headerVisible.targetState = header.expanded
+                }
                 AnimatedVisibility(
-                    visible = header.expanded,
+                    visibleState = headerVisible,
                     enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
                     exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
                 ) {
@@ -1723,12 +1734,21 @@ fun AIChatPanel(
                     ) {
                         itemsIndexed(chatItems, key = { _, item -> item.key }, contentType = { _, item -> item.contentType }) { index, item ->
                             // Fade + slide entries in and animate the placement of the rest, so a new tool/step lands
-                            // smoothly instead of snapping the list to its new height.
+                            // smoothly instead of snapping the list to its new height. An item that was already
+                            // shown keeps its final state: scrolling back and forth never replays the fade.
+                            val animateEntry = remember(item.key) {
+                                if (item.key in enteredItemKeys) false else {
+                                    enteredItemKeys += item.key
+                                    true
+                                }
+                            }
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .animateItem(
-                                        fadeInSpec = tween(CHAT_ITEM_ANIM_MS, easing = FastOutSlowInEasing),
+                                        // No automatic fade-in: a row that comes back after scrolling past
+                                        // must show at once. The first appearance animates below instead.
+                                        fadeInSpec = null,
                                         fadeOutSpec = tween(160, easing = FastOutSlowInEasing),
                                         placementSpec = tween(CHAT_ITEM_ANIM_MS, easing = FastOutSlowInEasing)
                                     )
@@ -1736,6 +1756,7 @@ fun AIChatPanel(
                                     .then(
                                         itemEnterModifier(
                                             index = index,
+                                            enabled = animateEntry,
                                             staggerMs = 18,
                                             durationMs = 200
                                         )
@@ -1941,6 +1962,8 @@ fun AIChatPanel(
             // Instead, it is stacked on top of the message list; the list only uses contentPadding to reserve the first screen space, and the content passes through the glass when scrolling.
             ChatHeader(
                 sessionTitle = sessionTitle,
+                titleSessionKey = currentSessionId,
+                titleRewriteToken = viewModel.aiTitleRewriteToken,
                 modelName = activeProvider?.effectiveModel,
                 inputTokens = sessionInputTokens,
                 outputTokens = sessionOutputTokens,

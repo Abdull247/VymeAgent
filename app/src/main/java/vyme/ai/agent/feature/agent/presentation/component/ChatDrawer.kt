@@ -8,6 +8,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -276,12 +277,15 @@ fun ChatDrawerContent(
             )
             .padding(horizontal = Spacing.md)
             .padding(bottom = Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+        // The bars sit flush against their fades; the body content brings its own spacing.
+        verticalArrangement = Arrangement.Top
     ) {
-        // Top Tab Switch
+        val drawerPageColor = settingsPageBackground()
+        // Top Tab Switch: fixed. The body below scrolls under a short fade.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .background(drawerPageColor)
                 .padding(start = Spacing.md, top = Spacing.md, bottom = Spacing.md),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -297,21 +301,7 @@ fun ChatDrawerContent(
             Spacer(Modifier.width(Spacing.md))
             AppModeSwitcher(mode = appMode, onModeChange = onAppModeChange)
         }
-        Column {
-            DrawerRow(FeatherIcons.Archive, stringResource(R.string.projects_title), onOpenProjects)
-            DrawerRow(FeatherIcons.Grid, stringResource(R.string.drawer_connectors)) {}
-            EnvironmentRow(
-                selected = selectedEnvironment,
-                instaboxReady = instaboxReady,
-                e2bReady = e2bReady,
-                onSelect = onSelectEnvironment,
-                onOpenSettings = onOpenRemoteEnvironments
-            )
-            DrawerRow(FeatherIcons.Code, stringResource(R.string.drawer_editor), onOpenEditor)
-            DrawerRow(FeatherIcons.Terminal, stringResource(R.string.terminal_title), onOpenTerminal)
-            DrawerRow(FeatherIcons.GitBranch, stringResource(R.string.git_title), onOpenGit)
-        }
-        Spacer(Modifier.height(Spacing.sm))
+        DrawerDockFade(color = drawerPageColor, fadeFromTop = true)
 
         if (isSelectionMode) {
             Surface(
@@ -379,14 +369,6 @@ fun ChatDrawerContent(
                     }
                 }
             }
-        } else {
-            ProjectHeader(
-                workspaces = workspaces,
-                currentName = currentWorkspaceName,
-                onOpen = onProjectMenuOpened,
-                hasRunningSessions = hasRunningSessions,
-                onSelect = onSelectWorkspace
-            )
         }
 
         Box(modifier = Modifier.weight(1f)) {
@@ -404,9 +386,39 @@ fun ChatDrawerContent(
                     else selectedSessionIds.add(s.id)
                 },
                 onSelect = onSelect,
-                onLongClick = { menuSession = it }
+                onLongClick = { menuSession = it },
+                // The nav rows and the project picker scroll with the sessions: the whole body is
+                // one list, so the drawer behaves like a nested scroll view.
+                header = {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        DrawerRow(FeatherIcons.Archive, stringResource(R.string.projects_title), onOpenProjects)
+                        DrawerRow(FeatherIcons.Grid, stringResource(R.string.drawer_connectors)) {}
+                        EnvironmentRow(
+                            selected = selectedEnvironment,
+                            instaboxReady = instaboxReady,
+                            e2bReady = e2bReady,
+                            onSelect = onSelectEnvironment,
+                            onOpenSettings = onOpenRemoteEnvironments
+                        )
+                        DrawerRow(FeatherIcons.Code, stringResource(R.string.drawer_editor), onOpenEditor)
+                        DrawerRow(FeatherIcons.Terminal, stringResource(R.string.terminal_title), onOpenTerminal)
+                        DrawerRow(FeatherIcons.GitBranch, stringResource(R.string.git_title), onOpenGit)
+                        if (!isSelectionMode) {
+                            ProjectHeader(
+                                workspaces = workspaces,
+                                currentName = currentWorkspaceName,
+                                onOpen = onProjectMenuOpened,
+                                hasRunningSessions = hasRunningSessions,
+                                onSelect = onSelectWorkspace
+                            )
+                            Spacer(Modifier.height(Spacing.xs))
+                        }
+                    }
+                }
             )
         }
+
+        DrawerDockFade(color = drawerPageColor, fadeFromTop = false)
 
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.xs),
@@ -580,6 +592,28 @@ private fun SessionListTab(
     }
 }
 
+/** Height of the fade under the drawer top bar and above the bottom dock. */
+private val DRAWER_DOCK_FADE = 22.dp
+
+/**
+ * Short fade behind the fixed drawer bars, like the chat top bar: the list slides under it instead
+ * of meeting a hard edge. [fadeFromTop] puts the solid end at the top.
+ */
+@Composable
+private fun DrawerDockFade(color: Color, fadeFromTop: Boolean, modifier: Modifier = Modifier) {
+    val stops = if (fadeFromTop) {
+        arrayOf(0f to color, 1f to color.copy(alpha = 0f))
+    } else {
+        arrayOf(0f to color.copy(alpha = 0f), 1f to color)
+    }
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(DRAWER_DOCK_FADE)
+            .background(Brush.verticalGradient(*stops))
+    )
+}
+
 /** Row fade/placement duration of the drawer list. */
 private const val SESSION_ROW_ANIM_MS = 220
 
@@ -599,9 +633,11 @@ private fun SessionListContent(
     selectedSessionIds: List<String> = emptyList(),
     onToggleSelectSession: (ChatSession) -> Unit = {},
     onSelect: (ChatSession) -> Unit,
-    onLongClick: (ChatSession) -> Unit
+    onLongClick: (ChatSession) -> Unit,
+    /** Content above the sessions that scrolls with them, such as the drawer nav rows. */
+    header: (@Composable () -> Unit)? = null
 ) {
-    if (sessions.isEmpty()) {
+    if (sessions.isEmpty() && header == null) {
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
@@ -636,6 +672,19 @@ private fun SessionListContent(
         state = listState,
         modifier = Modifier.fillMaxSize()
     ) {
+        if (header != null) {
+            item(key = "drawer-header", contentType = "drawer-header") { header() }
+        }
+        if (sessions.isEmpty()) {
+            item(key = "drawer-empty", contentType = "drawer-empty") {
+                Text(
+                    stringResource(R.string.chat_no_sessions_hint),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = AppFonts.Sans),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(Spacing.md)
+                )
+            }
+        }
         // Each group occupies one item, and full rendering of forEach in the group will cause LazyColumn to lose its inertia:
         // When there are hundreds of sessions in the "last 30 days" group, one item will need to be combined into hundreds of rows. The packet header and session each become items.
         groups.forEach { group ->

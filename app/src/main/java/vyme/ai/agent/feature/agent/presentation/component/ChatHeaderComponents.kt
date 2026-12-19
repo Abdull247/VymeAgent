@@ -90,6 +90,10 @@ private val CHAT_HEADER_FADE = 28.dp
 @Composable
 internal fun ChatHeader(
     sessionTitle: String,
+    /** Session the title belongs to: the title types again only after a session switch. */
+    titleSessionKey: Any? = null,
+    /** Changes only when the AI writes the final title; only then the title types. */
+    titleRewriteToken: Any? = null,
     modelName: String?,
     inputTokens: Int,
     outputTokens: Int,
@@ -138,6 +142,8 @@ internal fun ChatHeader(
                 }
                 TypingText(
                     text = sessionTitle,
+                    sessionKey = titleSessionKey,
+                    rewriteToken = titleRewriteToken,
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontFamily = AppFonts.Serif,
                         fontWeight = FontWeight.SemiBold
