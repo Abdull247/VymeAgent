@@ -165,6 +165,19 @@ jobs:
           archive: false
           if-no-files-found: error
 
+      # Room exports the current schema as a side effect of KSP into app/schemas (a source dir, not a
+      # declared task output). A build cache hit restores app/build only, so the JSON for the current
+      # SCHEMA_VERSION is never written and MigrationTest fails with FileNotFoundException.
+      # Rerun KSP so the export always happens before the tests read it.
+      - name: Export current Room schema
+        run: |
+          set -e
+          ./gradlew :app:kspUniversalDebugKotlin --rerun-tasks --parallel
+          current="$(sed -n 's/.*SCHEMA_VERSION = \([0-9]*\).*/\1/p' app/src/main/java/vyme/ai/agent/feature/agent/data/local/database/AgentDatabase.kt)"
+          schema="app/schemas/vyme.ai.agent.feature.agent.data.local.database.AgentDatabase/${current}.json"
+          test -f "$schema" || { echo "::error::Room schema not exported: $schema"; exit 1; }
+          echo "Exported $schema"
+
       # Unit tests (Kotlin tests under app/src/test).
       # Run only the universal debug variant: unit tests are flavor-independent (flavors only affect abiFilters/assets),
       # running all 6 flavor variants would just recompile the same code for no extra coverage.
