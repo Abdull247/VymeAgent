@@ -171,10 +171,23 @@ jobs:
       - name: Check migration versions
         run: python3 scripts/check_migrations.py
 
+      # Room exports the current schema as a side effect of KSP into app/schemas (a source dir, not a
+      # declared task output). On a tag the Gradle cache is read-only, but entries are still restored,
+      # so a cache hit restores app/build only; the JSON for the current SCHEMA_VERSION is never written
+      # and MigrationTest fails with FileNotFoundException. Rerun KSP so the export always happens first.
+      - name: Export current Room schema
+        run: |
+          set -e
+          ./gradlew :app:kspUniversalDebugKotlin --rerun-tasks --parallel
+          current="$(sed -n 's/.*SCHEMA_VERSION = \([0-9]*\).*/\1/p' app/src/main/java/vyme/ai/agent/feature/agent/data/local/database/AgentDatabase.kt)"
+          schema="app/schemas/vyme.ai.agent.feature.agent.data.local.database.AgentDatabase/${current}.json"
+          test -f "$schema" || { echo "::error::Room schema not exported: $schema"; exit 1; }
+          echo "Exported $schema"
+
       # Release quality gate: run unit tests and abort on failure so a regressed build never ships.
       # Run only the universal debug variant: unit tests are flavor-independent, and all 6 flavor variants would just recompile.
       - name: Run unit tests
-        run: ./gradlew :app:testUniversalDebugUnitTest
+        run: ./gradlew :app:testUniversalDebugUnitTest --build-cache --parallel
 
       # Build the release APKs for all flavors in one go (universal/armsolo/x86solo)
       # --stacktrace: print the full stack on failure to help pinpoint OOM/memory-related root causes in CI.
