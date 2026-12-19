@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -43,14 +45,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import compose.icons.FeatherIcons
-import compose.icons.feathericons.Code
+import compose.icons.feathericons.Download
+import compose.icons.feathericons.Edit2
 import compose.icons.feathericons.GitBranch
 import compose.icons.feathericons.Globe
 import compose.icons.feathericons.Key
 import compose.icons.feathericons.Package
 import compose.icons.feathericons.Send
 import compose.icons.feathericons.Sliders
-import compose.icons.feathericons.Terminal
 import vyme.ai.agent.R
 import vyme.ai.agent.core.theme.AppFonts
 import vyme.ai.agent.core.theme.Radius
@@ -67,10 +69,12 @@ import vyme.ai.agent.core.theme.Spacing
 @Composable
 fun ChatToolsMenu(
     isAndroidProject: Boolean,
-    onTerminal: () -> Unit,
+    isPinned: Boolean,
+    onRenameChat: () -> Unit,
+    onTogglePinChat: () -> Unit,
+    onExportChat: () -> Unit,
     onAppConfigurations: () -> Unit,
     onBuildApk: () -> Unit,
-    onEditor: () -> Unit,
     onBrowser: () -> Unit,
     onGit: () -> Unit,
     onNetwork: () -> Unit,
@@ -114,13 +118,19 @@ fun ChatToolsMenu(
                         .verticalScroll(rememberScrollState())
                         .padding(6.dp)
                 ) {
-                    ToolsMenuRow(FeatherIcons.Terminal, stringResource(R.string.terminal_title), onTerminal)
+                    ToolsMenuRow(FeatherIcons.Edit2, stringResource(R.string.common_rename), onRenameChat)
+                    ToolsMenuRow(
+                        Icons.Outlined.PushPin,
+                        stringResource(if (isPinned) R.string.chat_unpin_session else R.string.chat_pin_session),
+                        onTogglePinChat
+                    )
+                    ToolsMenuRow(FeatherIcons.Download, stringResource(R.string.chat_export_session), onExportChat)
                     if (isAndroidProject) {
+                        ToolsMenuDivider()
                         ToolsMenuRow(FeatherIcons.Sliders, stringResource(R.string.chat_tools_app_config), onAppConfigurations)
                         ToolsMenuRow(FeatherIcons.Package, stringResource(R.string.chat_tools_build_apk), onBuildApk)
                     }
                     ToolsMenuDivider()
-                    ToolsMenuRow(FeatherIcons.Code, stringResource(R.string.chat_tools_editor), onEditor)
                     ToolsMenuRow(FeatherIcons.Globe, stringResource(R.string.browser_title), onBrowser)
                     ToolsMenuRow(FeatherIcons.GitBranch, stringResource(R.string.git_title), onGit)
                     ToolsMenuDivider()

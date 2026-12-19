@@ -163,6 +163,7 @@ class AIAgentViewModel @Inject constructor(
     private val fileChangeHub: FileChangeHub,
     private val rootNetworkGuard: RootNetworkGuard,
     private val remoteEnvironmentSettings: vyme.ai.agent.feature.settings.data.repository.RemoteEnvironmentSettingsRepository,
+    private val workspaceEnvironmentRepository: vyme.ai.agent.feature.workspace.data.repository.WorkspaceEnvironmentRepository,
     @param:ApplicationContext private val context: Context
 ) : ViewModel(), SlashCommandContext {
 
@@ -1764,12 +1765,14 @@ class AIAgentViewModel @Inject constructor(
                 appMode = _appMode.value,
                 modeBeforePlan = sessionDomain?.modeBeforePlan,
                 reasoningEffort = sessionDomain?.reasoningEffort?.apiValue,
-                agentDefinition = agentDefinition
+                agentDefinition = agentDefinition,
+                workspaceEnvironment = workspaceEnvironmentRepository.get(projectRoot)
             )
 
             val allTools = toolRegistry.getAvailableTools()
             val isSub = sessionEntity?.parentId != null
             val instaboxReady = remoteEnvironmentSettings.getInstaboxConfig().isReady
+            val e2bReady = remoteEnvironmentSettings.getE2bConfig().isReady
             val tools = when {
                 agentDefinition != null -> {
                     val allowed = agentDefinition.filterToolNames(allTools.map { it.name }).toSet()
@@ -1778,7 +1781,10 @@ class AIAgentViewModel @Inject constructor(
                 isSub -> allTools.filterNot { it.name == AgentDefinition.NESTED_TOOL }
                 else -> allTools.filterNot { it.name == AgentDefinition.PARENT_MESSAGE_TOOL }
             }.let { list ->
-                if (instaboxReady) list else list.filterNot { it.name == "linux_machine" }
+                list.filterNot { tool ->
+                    (tool.name == "linux_machine" && !instaboxReady) ||
+                        (tool.name == "e2b_sandbox" && !e2bReady)
+                }
             }
 
             var currentReasoningStart: Long? = null

@@ -46,7 +46,7 @@ object ProviderPresetLibrary {
         id = "error404apis",
         name = "Error404Apis",
         type = "OPENAI",
-        baseUrl = "",
+        baseUrl = "https://error404apis.pages.dev/api/v1",
         isRecommended = true
     )
 

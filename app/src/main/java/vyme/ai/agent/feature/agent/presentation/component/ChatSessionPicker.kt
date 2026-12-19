@@ -116,7 +116,7 @@ fun ChatSessionRow(
             )
             Spacer(Modifier.width(Spacing.md))
         }
-        Text(
+        TypingText(
             text = SessionUseCase.displayTitle(session.title),
             style = MaterialTheme.typography.bodyLarge.copy(
                 fontSize = if (compact) 15.sp else 17.sp,

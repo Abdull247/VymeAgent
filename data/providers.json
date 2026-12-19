@@ -100,5 +100,15 @@
     "tags": [
       "10 CNY credit on sign-up"
     ]
+  },
+  {
+    "id": "error404apis",
+    "name": "Error404Apis",
+    "type": "OPENAI",
+    "baseUrl": "https://error404apis.pages.dev/api/v1",
+    "isRecommended": true,
+    "badge": null,
+    "websiteUrl": null,
+    "tags": []
   }
 ]

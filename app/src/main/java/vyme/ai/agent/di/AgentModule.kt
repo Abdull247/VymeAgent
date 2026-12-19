@@ -98,6 +98,7 @@ import vyme.ai.agent.feature.agent.domain.tool.search.WebSearchTool
 import vyme.ai.agent.feature.agent.domain.tool.browser.BrowserTool
 import vyme.ai.agent.feature.agent.domain.tool.github.GitHubTool
 import vyme.ai.agent.feature.agent.domain.tool.github.GitHubWriteTool
+import vyme.ai.agent.feature.agent.domain.tool.e2b.E2bTool
 import vyme.ai.agent.feature.agent.domain.tool.instabox.InstaboxTool
 import vyme.ai.agent.feature.agent.domain.tool.renderlayout.RenderLayoutTool
 import vyme.ai.agent.feature.agent.domain.workflow.ContextCompactor
@@ -392,6 +393,7 @@ object AgentModule {
         githubTool: GitHubTool,
         githubWriteTool: GitHubWriteTool,
         instaboxTool: InstaboxTool,
+        e2bTool: E2bTool,
         renderLayoutTool: RenderLayoutTool
     ): ToolRegistry {
         return ToolRegistry().apply {
@@ -424,6 +426,7 @@ object AgentModule {
             register("github", githubTool)
             register("githubWrite", githubWriteTool)
             register("linux_machine", instaboxTool)
+            register("e2b_sandbox", e2bTool)
             // renderLayout goes last: niche preview tool, keep it out of the hot schema zone.
             register("renderLayout", renderLayoutTool)
         }

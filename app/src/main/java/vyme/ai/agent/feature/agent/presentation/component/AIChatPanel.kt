@@ -118,10 +118,12 @@ import vyme.ai.agent.feature.workspace.presentation.WorkspaceViewModel
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.ArrowDown
 import java.io.File
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 
 /**
@@ -614,13 +616,12 @@ internal fun splitLongContent(text: String): List<String> {
 @Composable
 fun AIChatPanel(
     viewModel: AIAgentViewModel,
-    onNavigateToTerminal: () -> Unit = {},
     onNavigateToGit: () -> Unit = {},
     onNavigateToBrowser: () -> Unit = {},
     onNavigateToNetwork: () -> Unit = {},
-    onNavigateToEditor: () -> Unit = {},
     onOpenFiles: () -> Unit = {},
     onNavigateToCredentials: () -> Unit = {},
+    onNavigateToSettings: () -> Unit = {},
     onAppConfigurations: () -> Unit = {},
     onBuildApk: () -> Unit = {},
     settingsViewModel: SettingsViewModel? = null,
@@ -741,6 +742,12 @@ fun AIChatPanel(
     }
     var pendingAttachments by remember { mutableStateOf<List<PendingUploadAttachment>>(emptyList()) }
     var uploadingCount by remember { mutableStateOf(0) }
+    // A send without a usable provider is held back and answered in the message flow instead of
+    // the floating error banner above the input bar. Cleared as soon as a provider is ready.
+    var showNoProviderCard by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(activeProvider) {
+        if (activeProvider != null) showNoProviderCard = false
+    }
     var messageForMenu by remember { mutableStateOf<AgentUIMessage?>(null) }
     var editingMessage by remember { mutableStateOf<AgentUIMessage?>(null) }
     var queuedEditing by remember { mutableStateOf<QueuedRequest?>(null) }
@@ -748,6 +755,9 @@ fun AIChatPanel(
     // Loading prompt when the message is not ready: The local reading library usually takes tens of milliseconds. The display will flash immediately, and it will prompt after a short while when it is not ready.
     var showMessagesLoading by remember(currentSessionId) { mutableStateOf(false) }
     var showToolsSheet by rememberSaveable { mutableStateOf(false) }
+    // Chat customization entries of the tools menu (rename / pin / export the current chat).
+    var showRenameChatDialog by rememberSaveable { mutableStateOf(false) }
+    var pendingExportChatId by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(currentSessionId, messagesReady) {
         if (messagesReady) {
             showMessagesLoading = false
@@ -1061,6 +1071,32 @@ fun AIChatPanel(
             handlePickedAttachments(listOf(uri), images = true)
         }
     }
+    // Export the current chat from the tools menu: same passwordless backup format as the sidebar entry.
+    val chatExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri ->
+        val exportId = pendingExportChatId
+        pendingExportChatId = null
+        if (uri != null && exportId != null) {
+            scope.launch {
+                val output = withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri) }
+                if (output == null) {
+                    Toast.makeText(context, context.getString(R.string.chat_export_session_failed), Toast.LENGTH_LONG).show()
+                } else {
+                    viewModel.exportSession(exportId, output) { success ->
+                        Toast.makeText(
+                            context,
+                            context.getString(
+                                if (success) R.string.chat_export_session_done else R.string.chat_export_session_failed
+                            ),
+                            if (success) Toast.LENGTH_SHORT else Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }
+        }
+    }
+
     fun takePhoto() {
         val photoFile = File(context.cacheDir, "camera_${System.currentTimeMillis()}.jpg")
         val uri = runCatching {
@@ -1281,6 +1317,14 @@ fun AIChatPanel(
                     inputText = ""
                     viewModel.clearInputDraft()
                 }
+            }
+        } else if ((text.isNotEmpty() || pendingAttachments.isNotEmpty()) && activeProvider == null) {
+            // No provider/model yet: keep the text, explain the block inside the chat list.
+            showNoProviderCard = true
+            followBottom = true
+            scope.launch {
+                kotlinx.coroutines.delay(0)
+                snapToBottom()
             }
         } else if (text.isNotEmpty() || pendingAttachments.isNotEmpty()) {
             val attachments = pendingAttachments
@@ -1602,7 +1646,6 @@ fun AIChatPanel(
                                 PersonalOnboardingWelcome(
                                     state = onboarding,
                                     bottomReserve = with(LocalDensity.current) { inputBarReservePx.toDp() },
-                                    onSkip = { scope.launch { profileViewModel.skip() } },
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
@@ -1614,6 +1657,19 @@ fun AIChatPanel(
                             // instead of flashing "Say hello" right before the first question.
                             else -> Unit
                         }
+                    }
+
+                    // Empty chat: the card sits at the bottom of the content area, above the composer.
+                    if (showNoProviderCard) {
+                        NoProviderCard(
+                            onOpenProviders = onNavigateToSettings,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(horizontal = Spacing.lg)
+                                .padding(
+                                    bottom = with(LocalDensity.current) { inputBarReservePx.toDp() } + Spacing.sm
+                                )
+                        )
                     }
                 } else {
                     LazyColumn(
@@ -1672,6 +1728,26 @@ fun AIChatPanel(
                         // chunks are changing. If read in the AIChatPanel function body or LazyListScope content, the model changes every time.
                         // Vomiting once will completely reorganize the entire panel (the main amplifier that drops frames during streaming); after converging here, it will fail
                         // The scope is only this item, and all other items are skipped.
+                        if (showNoProviderCard) {
+                            item(key = "__no_provider__", contentType = "no_provider") {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .animateItem(
+                                            fadeInSpec = tween(CHAT_ITEM_ANIM_MS, easing = FastOutSlowInEasing),
+                                            fadeOutSpec = tween(160, easing = FastOutSlowInEasing),
+                                            placementSpec = tween(CHAT_ITEM_ANIM_MS, easing = FastOutSlowInEasing)
+                                        )
+                                ) {
+                                    NoProviderCard(
+                                        onOpenProviders = onNavigateToSettings,
+                                        modifier = Modifier
+                                            .padding(horizontal = Spacing.lg)
+                                            .padding(bottom = Spacing.sm)
+                                    )
+                                }
+                            }
+                        }
                         item(key = "__active__", contentType = "tail") {
                             // Buffer retention: During the period when streaming has just ended and the database has not completed dispatching (the end of messages is still
                             // USER/TOOL message), continue to retain the complete text and thoughts of this round to support the bottom bubble and completely eliminate it
@@ -1854,9 +1930,21 @@ fun AIChatPanel(
                     if (showToolsSheet) {
                         ChatToolsMenu(
                             isAndroidProject = currentWorkspace?.path?.let { ProjectKindDetector.isAndroidProject(it) } == true,
-                            onTerminal = {
+                            isPinned = currentSession?.isPinned == true,
+                            onRenameChat = {
                                 showToolsSheet = false
-                                onNavigateToTerminal()
+                                if (currentSession != null) showRenameChatDialog = true
+                            },
+                            onTogglePinChat = {
+                                showToolsSheet = false
+                                currentSessionId?.let { viewModel.togglePinSession(it) }
+                            },
+                            onExportChat = {
+                                showToolsSheet = false
+                                pendingExportChatId = currentSessionId
+                                val safeTitle = (currentSession?.title ?: "chat")
+                                    .replace(Regex("[^\\w\\u4e00-\\u9fa5\\-]"), "_")
+                                chatExportLauncher.launch("vyme-session-$safeTitle-${System.currentTimeMillis()}.tar.gz")
                             },
                             onAppConfigurations = {
                                 showToolsSheet = false
@@ -1865,10 +1953,6 @@ fun AIChatPanel(
                             onBuildApk = {
                                 showToolsSheet = false
                                 onBuildApk()
-                            },
-                            onEditor = {
-                                showToolsSheet = false
-                                onNavigateToEditor()
                             },
                             onBrowser = {
                                 showToolsSheet = false
@@ -2194,6 +2278,22 @@ fun AIChatPanel(
                         queuedEditing = null
                     }
                 )
+            }
+
+            if (showRenameChatDialog) {
+                val chat = currentSession
+                if (chat == null) {
+                    showRenameChatDialog = false
+                } else {
+                    ChatRenameDialog(
+                        title = vyme.ai.agent.feature.agent.domain.session.SessionUseCase.displayTitle(chat.title),
+                        onConfirm = { newTitle ->
+                            viewModel.renameSession(chat.id, newTitle)
+                            showRenameChatDialog = false
+                        },
+                        onDismiss = { showRenameChatDialog = false }
+                    )
+                }
             }
         }
         }

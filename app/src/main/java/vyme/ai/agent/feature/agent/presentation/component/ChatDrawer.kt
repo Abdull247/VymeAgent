@@ -53,7 +53,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -64,8 +63,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
-import vyme.ai.agent.core.ui.AppTextField
-import vyme.ai.agent.core.ui.dialogTextFieldColors
 import vyme.ai.agent.feature.agent.domain.session.SessionUseCase
 import vyme.ai.agent.feature.onboarding.domain.OnboardingStep
 import vyme.ai.agent.feature.onboarding.presentation.onboardingTarget
@@ -149,12 +146,17 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import vyme.ai.agent.feature.workspace.domain.model.Workspace
+import vyme.ai.agent.feature.workspace.domain.model.WorkspaceEnvironment
 import compose.icons.feathericons.Archive
 import compose.icons.feathericons.Check
 import compose.icons.feathericons.Code
 import compose.icons.feathericons.Edit
 import compose.icons.feathericons.GitBranch
 import compose.icons.feathericons.Grid
+import compose.icons.feathericons.Cloud
+import compose.icons.feathericons.Server
+import compose.icons.feathericons.Smartphone
+import compose.icons.feathericons.Terminal
 
 /**
  * Sidebar content: Tab at the top to switch "Session"/"File", and "Settings" entry card at the bottom.
@@ -170,6 +172,12 @@ fun ChatDrawerContent(
     onOpenProjects: () -> Unit,
     onOpenEditor: () -> Unit,
     onOpenGit: () -> Unit,
+    onOpenTerminal: () -> Unit = {},
+    selectedEnvironment: WorkspaceEnvironment = WorkspaceEnvironment.DEVICE,
+    instaboxReady: Boolean = false,
+    e2bReady: Boolean = false,
+    onSelectEnvironment: (WorkspaceEnvironment) -> Unit = {},
+    onOpenRemoteEnvironments: () -> Unit = {},
     onNewChat: () -> Unit,
     appMode: AppMode = AppMode.CHAT,
     onAppModeChange: (AppMode) -> Unit = {},
@@ -291,7 +299,15 @@ fun ChatDrawerContent(
         Column {
             DrawerRow(FeatherIcons.Archive, stringResource(R.string.projects_title), onOpenProjects)
             DrawerRow(FeatherIcons.Grid, stringResource(R.string.drawer_connectors)) {}
+            EnvironmentRow(
+                selected = selectedEnvironment,
+                instaboxReady = instaboxReady,
+                e2bReady = e2bReady,
+                onSelect = onSelectEnvironment,
+                onOpenSettings = onOpenRemoteEnvironments
+            )
             DrawerRow(FeatherIcons.Code, stringResource(R.string.drawer_editor), onOpenEditor)
+            DrawerRow(FeatherIcons.Terminal, stringResource(R.string.terminal_title), onOpenTerminal)
             DrawerRow(FeatherIcons.GitBranch, stringResource(R.string.git_title), onOpenGit)
         }
         Spacer(Modifier.height(Spacing.sm))
@@ -513,32 +529,13 @@ fun ChatDrawerContent(
     }
 
     pendingRename?.let { session ->
-        var renameText by remember(session.id) { mutableStateOf(SessionUseCase.displayTitle(session.title)) }
-        AlertDialog(
-            onDismissRequest = { pendingRename = null },
-            title = { Text(stringResource(R.string.chat_rename_session)) },
-            text = {
-                AppTextField(
-                    value = renameText,
-                    onValueChange = { renameText = it },
-                    singleLine = true,
-                    label = stringResource(R.string.chat_session_name),
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = dialogTextFieldColors()
-                )
+        ChatRenameDialog(
+            title = SessionUseCase.displayTitle(session.title),
+            onConfirm = { newTitle ->
+                onRename(session, newTitle)
+                pendingRename = null
             },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        onRename(session, renameText)
-                        pendingRename = null
-                    },
-                    enabled = renameText.isNotBlank() && renameText != SessionUseCase.displayTitle(session.title)
-                ) { Text(stringResource(R.string.common_rename)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingRename = null }) { Text(stringResource(R.string.common_cancel)) }
-            }
+            onDismiss = { pendingRename = null }
         )
     }
 }
@@ -1062,6 +1059,145 @@ private fun DrawerRow(icon: ImageVector, label: String, onClick: () -> Unit) {
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, fontFamily = AppFonts.Interface),
             color = MaterialTheme.colorScheme.onSurface
         )
+    }
+}
+
+@Composable
+private fun environmentLabel(environment: WorkspaceEnvironment): String = when (environment) {
+    WorkspaceEnvironment.DEVICE -> stringResource(R.string.environment_device)
+    WorkspaceEnvironment.INSTABOX -> stringResource(R.string.environment_instabox)
+    WorkspaceEnvironment.E2B -> stringResource(R.string.environment_e2b)
+}
+
+private fun environmentIcon(environment: WorkspaceEnvironment): ImageVector = when (environment) {
+    WorkspaceEnvironment.DEVICE -> FeatherIcons.Smartphone
+    WorkspaceEnvironment.INSTABOX -> FeatherIcons.Server
+    WorkspaceEnvironment.E2B -> FeatherIcons.Cloud
+}
+
+/**
+ * Sidebar "Environments": the row opens the same kind of popup as the project header menu.
+ * Device is always available; a remote sandbox is selectable only when it is set up in settings.
+ */
+@Composable
+private fun EnvironmentRow(
+    selected: WorkspaceEnvironment,
+    instaboxReady: Boolean,
+    e2bReady: Boolean,
+    onSelect: (WorkspaceEnvironment) -> Unit,
+    onOpenSettings: () -> Unit
+) {
+    val menu = remember { MutableTransitionState(false) }
+    val below = with(LocalDensity.current) { 44.dp.roundToPx() }
+    val subtle = MaterialTheme.semanticColors.subtleText
+
+    Box {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(Radius.mdLarge))
+                .clickable { menu.targetState = true }
+                .padding(horizontal = Spacing.md, vertical = Spacing.md),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(FeatherIcons.Server, null, Modifier.size(22.dp), MaterialTheme.colorScheme.onSurface)
+            Spacer(Modifier.width(Spacing.xl))
+            Text(
+                stringResource(R.string.drawer_environments),
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, fontFamily = AppFonts.Interface),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                environmentLabel(selected),
+                style = MaterialTheme.typography.labelMedium.copy(fontFamily = AppFonts.Interface),
+                color = subtle,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.width(Spacing.xs))
+            Icon(FeatherIcons.ChevronDown, null, Modifier.size(16.dp), subtle)
+        }
+
+        if (menu.currentState || menu.targetState) {
+            Popup(
+                alignment = Alignment.TopStart,
+                offset = IntOffset(with(LocalDensity.current) { 40.dp.roundToPx() }, below),
+                onDismissRequest = { menu.targetState = false },
+                properties = PopupProperties(focusable = true)
+            ) {
+                val corner = TransformOrigin(0f, 0f)
+                androidx.compose.animation.AnimatedVisibility(
+                    visibleState = menu,
+                    enter = fadeIn(tween(150)) +
+                        scaleIn(tween(220, easing = FastOutSlowInEasing), 0.7f, corner),
+                    exit = fadeOut(tween(120)) + scaleOut(tween(120), 0.85f, corner)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(28.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp, MaterialTheme.colorScheme.outlineVariant
+                        ),
+                        modifier = Modifier.widthIn(min = 220.dp, max = 300.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(6.dp)) {
+                            WorkspaceEnvironment.entries.forEach { environment ->
+                                val ready = when (environment) {
+                                    WorkspaceEnvironment.DEVICE -> true
+                                    WorkspaceEnvironment.INSTABOX -> instaboxReady
+                                    WorkspaceEnvironment.E2B -> e2bReady
+                                }
+                                val isSelected = environment == selected
+                                val tint = when {
+                                    !ready -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                    isSelected -> MaterialTheme.semanticColors.info
+                                    else -> MaterialTheme.colorScheme.onSurface
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(Radius.xxl))
+                                        .background(
+                                            if (isSelected) MaterialTheme.semanticColors.info.copy(alpha = 0.12f)
+                                            else Color.Transparent
+                                        )
+                                        .clickable {
+                                            menu.targetState = false
+                                            if (ready) onSelect(environment) else onOpenSettings()
+                                        }
+                                        .padding(horizontal = Spacing.md, vertical = Spacing.md),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(environmentIcon(environment), null, Modifier.size(20.dp), tint)
+                                    Spacer(Modifier.width(Spacing.md))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            environmentLabel(environment),
+                                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = AppFonts.Interface),
+                                            color = tint,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        if (!ready) {
+                                            Text(
+                                                stringResource(R.string.environment_set_up_hint),
+                                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = AppFonts.Interface),
+                                                color = subtle
+                                            )
+                                        }
+                                    }
+                                    Spacer(Modifier.width(Spacing.xl))
+                                    Box(Modifier.size(18.dp)) {
+                                        if (isSelected) Icon(FeatherIcons.Check, null, Modifier.size(18.dp), tint)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

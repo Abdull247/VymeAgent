@@ -136,10 +136,12 @@ internal fun ChatHeader(
                         )
                     }
                 }
-                Text(
+                TypingText(
                     text = sessionTitle,
-                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = AppFonts.Serif),
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = AppFonts.Serif,
+                        fontWeight = FontWeight.SemiBold
+                    ),
                     color = titleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

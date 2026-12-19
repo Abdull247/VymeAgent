@@ -55,7 +55,9 @@ import vyme.ai.agent.core.ui.AppSwitch
 import vyme.ai.agent.core.ui.AppTextField
 import vyme.ai.agent.core.ui.FloatingTabBar
 import vyme.ai.agent.core.ui.FloatingTabItem
+import vyme.ai.agent.feature.settings.data.repository.E2bConfig
 import vyme.ai.agent.feature.settings.data.repository.InstaboxConfig
+import vyme.ai.agent.feature.settings.presentation.E2bTestUiState
 import vyme.ai.agent.feature.settings.presentation.InstaboxTestUiState
 import vyme.ai.agent.feature.settings.presentation.RemoteEnvironmentsViewModel
 import compose.icons.FeatherIcons
@@ -76,6 +78,8 @@ fun RemoteEnvironmentsScreen(
     onNavigateBack: () -> Unit = {}
 ) {
     val saved by viewModel.config.collectAsStateWithLifecycle()
+    val e2bSaved by viewModel.e2bConfig.collectAsStateWithLifecycle()
+    val e2bTestState by viewModel.e2bTestState.collectAsStateWithLifecycle()
     val testState by viewModel.testState.collectAsStateWithLifecycle()
     val saveNotice by viewModel.saveNotice.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -88,6 +92,18 @@ fun RemoteEnvironmentsScreen(
             snackbarHostState.showSnackbar(savedMessage)
             viewModel.clearSaveNotice()
         }
+    }
+
+    if (selectedProvider == "e2b") {
+        E2bDetailScreen(
+            saved = e2bSaved,
+            testState = e2bTestState,
+            snackbarHostState = snackbarHostState,
+            onNavigateBack = { selectedProvider = null },
+            onSave = viewModel::saveE2b,
+            onTest = viewModel::testE2b
+        )
+        return
     }
 
     if (selectedProvider == "instabox") {
@@ -144,8 +160,12 @@ fun RemoteEnvironmentsScreen(
                 SettingsRow(
                     icon = FeatherIcons.Cpu,
                     title = stringResource(R.string.remote_env_e2b),
-                    subtitle = stringResource(R.string.remote_env_e2b_subtitle),
-                    enabled = false
+                    subtitle = if (e2bSaved.enabled) {
+                        stringResource(R.string.remote_env_e2b_ready)
+                    } else {
+                        stringResource(R.string.remote_env_e2b_subtitle)
+                    },
+                    onClick = { selectedProvider = "e2b" }
                 )
             }
         }

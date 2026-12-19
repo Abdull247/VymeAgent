@@ -688,6 +688,9 @@ fun AppNavigation(
     // few dozen duplicated parameters in two places.
     val drawerBody: @Composable () -> Unit = {
         val workspaces by workspaceViewModel.workspaces.collectAsStateWithLifecycle()
+        val currentEnvironment by workspaceViewModel.environment.collectAsStateWithLifecycle()
+        val instaboxReady by workspaceViewModel.instaboxReady.collectAsStateWithLifecycle()
+        val e2bReady by workspaceViewModel.e2bReady.collectAsStateWithLifecycle()
         val closeDrawer: () -> Unit = {
             if (!permanentDrawer) scope.launch { drawerState.snapTo(DrawerValue.Closed) }
         }
@@ -706,6 +709,15 @@ fun AppNavigation(
             },
             onOpenEditor = { closeDrawer(); openFile("", 0, false) },
             onOpenGit = { closeDrawer(); openWorkbench(WorkbenchPaneKind.GIT) },
+            onOpenTerminal = { closeDrawer(); openWorkbench(WorkbenchPaneKind.TERMINAL) },
+            selectedEnvironment = currentEnvironment,
+            instaboxReady = instaboxReady,
+            e2bReady = e2bReady,
+            onSelectEnvironment = { workspaceViewModel.selectEnvironment(it) },
+            onOpenRemoteEnvironments = {
+                closeDrawer()
+                navController.navigate("settings")
+            },
             onNewChat = { agentViewModel.newSession(); closeDrawer() },
             appMode = appMode,
             onAppModeChange = { agentViewModel.setAppMode(it) },
@@ -851,13 +863,12 @@ fun AppNavigation(
                                 onOpenDrawer = { scope.launch { drawerState.open() } },
                                 onCreateProject = { navController.navigate("project-type") },
                                 showMenuButton = !permanentDrawer,
-                                onNavigateToTerminal = { openWorkbench(WorkbenchPaneKind.TERMINAL) },
                                 onNavigateToGit = { openWorkbench(WorkbenchPaneKind.GIT) },
                                 onNavigateToBrowser = { openWorkbench(WorkbenchPaneKind.BROWSER) },
                                 onNavigateToNetwork = { navController.navigate("network") },
-                                onNavigateToEditor = { openFile("", 0, false) },
                                 onOpenFiles = { showFiles = true },
                                 onNavigateToCredentials = { navController.navigate("credentials") },
+                                onNavigateToSettings = { navController.navigate("settings") },
                                 onAppConfigurations = { navController.navigate("app-config") },
                                 onBuildApk = { navController.navigate("build-apk") },
                                 terminalActive = paneOpen && paneKind == WorkbenchPaneKind.TERMINAL,

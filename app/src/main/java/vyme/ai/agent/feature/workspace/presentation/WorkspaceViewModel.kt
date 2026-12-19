@@ -5,11 +5,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import vyme.ai.agent.feature.settings.data.repository.ExecutionMode
 import vyme.ai.agent.feature.settings.data.repository.ExecutionModeHolder
+import vyme.ai.agent.feature.settings.data.repository.RemoteEnvironmentSettingsRepository
+import vyme.ai.agent.feature.workspace.data.repository.WorkspaceEnvironmentRepository
 import vyme.ai.agent.feature.workspace.data.repository.WorkspaceRepository
 import vyme.ai.agent.feature.workspace.domain.model.Workspace
+import vyme.ai.agent.feature.workspace.domain.model.WorkspaceEnvironment
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
@@ -20,11 +24,35 @@ import javax.inject.Inject
 @HiltViewModel
 class WorkspaceViewModel @Inject constructor(
     private val repository: WorkspaceRepository,
-    private val executionModeHolder: ExecutionModeHolder
+    private val executionModeHolder: ExecutionModeHolder,
+    private val environmentRepository: WorkspaceEnvironmentRepository,
+    private val remoteEnvironmentSettings: RemoteEnvironmentSettingsRepository
 ) : ViewModel() {
 
     val workspaces: StateFlow<List<Workspace>> = repository.workspaces
     val current: StateFlow<Workspace?> = repository.current
+
+    /** Environment chosen for the current workspace (sidebar "Environments"). */
+    val environment: StateFlow<WorkspaceEnvironment> =
+        combine(repository.current, environmentRepository.selections) { workspace, selections ->
+            workspace?.let { selections[it.path] } ?: WorkspaceEnvironment.DEVICE
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, WorkspaceEnvironment.DEVICE)
+
+    /** Remote options are selectable only when they are configured in settings. */
+    val instaboxReady: StateFlow<Boolean> = remoteEnvironmentSettings.instaboxConfigFlow
+        .map { it.isReady }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    val e2bReady: StateFlow<Boolean> = remoteEnvironmentSettings.e2bConfigFlow
+        .map { it.isReady }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun selectEnvironment(environment: WorkspaceEnvironment) {
+        val workspace = repository.current.value ?: return
+        viewModelScope.launch {
+            runCatching { environmentRepository.set(workspace.path, environment) }
+        }
+    }
 
     /** Local execution mode (non-remote SSH): Only in local mode can you add an external local directory workspace. */
     val isLocalMode: StateFlow<Boolean> = executionModeHolder.mode

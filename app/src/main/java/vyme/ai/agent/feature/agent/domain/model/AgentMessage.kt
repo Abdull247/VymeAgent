@@ -91,5 +91,11 @@ data class AgentContext(
      * Personal memory block for this request (see [vyme.ai.agent.feature.agent.domain.memory.personal.PersonalMemoryRepository]).
      * Filled by the workflow before the prompt is built; empty means nothing is known yet.
      */
-    val personalMemory: String = ""
+    val personalMemory: String = "",
+    /**
+     * Environment the user picked for this workspace in the sidebar (Device / instaBox / E2B).
+     * The prompt fragment tells the agent to run the important work there.
+     */
+    val workspaceEnvironment: vyme.ai.agent.feature.workspace.domain.model.WorkspaceEnvironment =
+        vyme.ai.agent.feature.workspace.domain.model.WorkspaceEnvironment.DEVICE
 )

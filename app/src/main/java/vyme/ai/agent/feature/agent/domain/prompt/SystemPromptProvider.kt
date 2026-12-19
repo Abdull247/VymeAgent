@@ -285,7 +285,10 @@ class SystemPromptProvider @Inject constructor(
         // 4. Compress the extra blank lines left by the expansion of the empty list; put the stable baseline first and concentrate the dynamic content in the last fragment, which is beneficial to KV Cache.
         // The sidebar personality (Chat companion / Code agent) closes the prompt so the model knows where it runs and what the Chat tool cap is.
         return collapseBlankLines(
-            staticContent + buildPersonality(agentContext) + buildPersonalMemory(agentContext)
+            staticContent +
+                buildPersonality(agentContext) +
+                buildPersonalMemory(agentContext) +
+                buildWorkspaceEnvironment(agentContext)
         )
     }
 
@@ -321,6 +324,32 @@ class SystemPromptProvider @Inject constructor(
             ?.trim()
             .orEmpty()
         return if (content.isEmpty()) "" else "\n\n$content"
+    }
+
+    /**
+     * Selected environment of the workspace (sidebar "Environments"). Skipped on Device, so the
+     * default prompt stays byte for byte the same. The fragment tells the model where the heavy work
+     * must run and which remote tool drives it.
+     */
+    private fun buildWorkspaceEnvironment(ctx: AgentContext): String {
+        val environment = ctx.workspaceEnvironment
+        if (!environment.isRemote) return ""
+        val content = runCatching { resolvePrompt(WORKSPACE_ENVIRONMENT_FILE) }
+            .onFailure { FileLogger.w(TAG, "Failed to read environment fragment $WORKSPACE_ENVIRONMENT_FILE: ${it.message}", it) }
+            .getOrNull()
+            ?.replace(LEADING_COMMENT, "")
+        if (content.isNullOrBlank()) return ""
+        val tool = environment.remoteToolName
+        val rules = if (tool == null) {
+            ""
+        } else {
+            "Use the `$tool` tool to drive it. This tool is available in this chat."
+        }
+        return "\n\n" + content
+            .replace(WORKSPACE_ENVIRONMENT_VAR, environment.promptLabel)
+            .replace(WORKSPACE_ENVIRONMENT_RULES_VAR, rules)
+            .replace(WORKSPACE_ENVIRONMENT_TOOL_VAR, tool.orEmpty())
+            .trim()
     }
 
     /**
@@ -504,6 +533,10 @@ class SystemPromptProvider @Inject constructor(
         const val CODE_MODE_FILE = "agent/code-mode.md"
         const val PERSONAL_MEMORY_FILE = "agent/personal-memory.md"
         const val PERSONAL_MEMORY_VAR = "{{VYME_PERSONAL_MEMORY}}"
+        const val WORKSPACE_ENVIRONMENT_FILE = "agent/workspace-environment.md"
+        const val WORKSPACE_ENVIRONMENT_VAR = "{{VYME_WORKSPACE_ENVIRONMENT}}"
+        const val WORKSPACE_ENVIRONMENT_RULES_VAR = "{{VYME_WORKSPACE_ENVIRONMENT_RULES}}"
+        const val WORKSPACE_ENVIRONMENT_TOOL_VAR = "{{VYME_WORKSPACE_ENVIRONMENT_TOOL}}"
         const val MAX_AGENTS_CHARS = 32_000
         /** The upper limit of the number of session-level cache keys: Once exceeded, the entire cache is cleared to prevent long-term accumulation; the number of normal sessions is much smaller than this. */
         const val SOURCE_CACHE_LIMIT = 32

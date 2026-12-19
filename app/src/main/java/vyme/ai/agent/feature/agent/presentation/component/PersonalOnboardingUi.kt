@@ -21,7 +21,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -49,7 +48,6 @@ import vyme.ai.agent.feature.agent.domain.memory.personal.PersonalOnboardingStat
 internal fun PersonalOnboardingWelcome(
     state: PersonalOnboardingState.Active,
     bottomReserve: Dp,
-    onSkip: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val animator = rememberMascotAnimator()
@@ -97,15 +95,16 @@ internal fun PersonalOnboardingWelcome(
                 )
             }
 
-            if (question.skippable) {
-                TextButton(onClick = onSkip) {
-                    Text(
-                        text = stringResource(R.string.memory_onboarding_skip),
-                        style = MaterialTheme.typography.labelLarge.copy(fontFamily = AppFonts.Interface),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
+            Text(
+                text = stringResource(
+                    R.string.memory_onboarding_step,
+                    question.ordinal + 1,
+                    PersonalOnboardingQuestion.entries.size
+                ),
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = AppFonts.Interface),
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                textAlign = TextAlign.Center
+            )
         }
     }
 }
