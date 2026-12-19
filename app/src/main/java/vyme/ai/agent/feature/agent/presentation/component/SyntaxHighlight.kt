@@ -53,7 +53,7 @@ private val PATH = Regex("""(?:~|\.{1,2})?/[\w.@%+\-]+(?:/[\w.@%+\-]+)+|[\w.\-]+
 private val URL = Regex("""https?://[^\s)"']+""")
 private val STATUS_WORD = Regex("""(?i)\b(error|failed|failure|fatal|warning|warn|success|succeeded|done|passed)\b""")
 
-private val diffPrefix = Regex("^([+\-])(?![-+])")
+private val diffPrefix = Regex("^([+-])(?![-+])")
 
 /**
  * Highlight [text] for one text block.
