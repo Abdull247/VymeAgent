@@ -29,19 +29,33 @@ if [[ -z "${TELEGRAM_BOT_TOKEN:-}" ]]; then
   exit 0
 fi
 
+# Text fields go through --form-string: a plain -F value that starts with "@" (the
+# default chat id @vyme_agent does) is read by curl as a file name, which fails with
+# "(26) Failed to open/read local data".
 thread_args=()
 if [[ -n "$TELEGRAM_THREAD_ID" ]]; then
-  thread_args=(-F "message_thread_id=${TELEGRAM_THREAD_ID}")
+  thread_args=(--form-string "message_thread_id=${TELEGRAM_THREAD_ID}")
 fi
+
+# Prints the Bot API answer and warns unless it says "ok":true.
+report_answer() {
+  local answer
+  answer="$(cat /tmp/tg-response.json 2>/dev/null || true)"
+  echo "Telegram answered: $(printf '%s' "$answer" | head -c 300)"
+  if [[ "$answer" != *'"ok":true'* ]]; then
+    echo "::warning::Telegram rejected the request (see the answer above)."
+  fi
+}
 
 send_text() {
   local text="$1"
   curl -sS --max-time 60 -o /tmp/tg-response.json \
-    -F "chat_id=${TELEGRAM_CHAT_ID}" \
-    -F "text=${text}" \
-    -F "disable_web_page_preview=true" \
+    --form-string "chat_id=${TELEGRAM_CHAT_ID}" \
+    --form-string "text=${text}" \
+    --form-string "disable_web_page_preview=true" \
     "${thread_args[@]}" \
     "${API}/sendMessage" || echo "::warning::Telegram sendMessage failed."
+  report_answer
 }
 
 for file in "${files[@]}"; do
@@ -66,12 +80,12 @@ for file in "${files[@]}"; do
 
   echo "Uploading ${name} ($(( size / 1024 / 1024 )) MB) to ${TELEGRAM_CHAT_ID} topic ${TELEGRAM_THREAD_ID:-none}"
   if curl -sS --max-time 300 -o /tmp/tg-response.json \
-      -F "chat_id=${TELEGRAM_CHAT_ID}" \
+      --form-string "chat_id=${TELEGRAM_CHAT_ID}" \
       -F "document=@${file}" \
-      -F "caption=${caption}" \
+      --form-string "caption=${caption}" \
       "${thread_args[@]}" \
       "${API}/sendDocument"; then
-    echo "Telegram answered: $(head -c 200 /tmp/tg-response.json)"
+    report_answer
   else
     echo "::warning::Telegram sendDocument failed for ${name}."
   fi
