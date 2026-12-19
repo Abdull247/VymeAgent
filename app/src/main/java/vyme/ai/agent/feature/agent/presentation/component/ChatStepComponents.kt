@@ -99,8 +99,8 @@ internal fun ToolStepRow(
         } else if (last != null) {
             ToolStatusIcon(
                 running = running,
-                isError = last.message.isError,
-                toolName = last.message.toolName
+                isError = last.isError,
+                toolName = last.toolName
             )
         } else {
             ThinkingGlyph(tint = Brand.Tool, iconSize = ChatStyle.rowIconSize)
